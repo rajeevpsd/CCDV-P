@@ -7,6 +7,7 @@ import { daysUntil, domainReadiness, MIN_EVIDENCE, pct, READINESS_WINDOW, studyS
 import DomainWeights from '../components/DomainWeights.tsx'
 import BandBadge from '../components/BandBadge.tsx'
 import StudyCoach from '../components/StudyCoach.tsx'
+import TodayPlan from '../components/TodayPlan.tsx'
 import { Button, Card, PageHeader, SourceNote, Stat } from '../components/ui.tsx'
 
 export default function Home() {
@@ -35,7 +36,10 @@ export default function Home() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <StudyCoach className="lg:col-span-2" />
 
-        <ExamDateCard examDate={examDate} onSave={(v) => void p.setSetting('examDate', v)} ready={p.ready} />
+        <div className="space-y-6">
+          <ExamDateCard examDate={examDate} onSave={(v) => void p.setSetting('examDate', v)} ready={p.ready} />
+          <TodayPlan />
+        </div>
 
         <Card className="lg:col-span-3">
           <div className="flex flex-wrap items-end justify-between gap-3">

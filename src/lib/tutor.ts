@@ -64,3 +64,39 @@ export function questionPrompt(q: Question, selected: string[], request: string,
   lines.push('', `Request: ${request}`, '', footer)
   return lines.join('\n')
 }
+
+export const labRequests = [
+  'Challenge my recommendation: argue for one of the alternatives and make me defend my choice.',
+  'Change another requirement (security, cost, latency or scale) and ask me how the decision changes.',
+  'Show how this decision would look in code, in Python or TypeScript.',
+  'Turn this into a scenario-based practice question with four options and wait for my answer.',
+]
+
+export interface LabExerciseLike {
+  id: string
+  domainIds: string[]
+  scenario: string
+  requirements: string[]
+  constraints: string[]
+  recommended: string
+  changedRequirement: string
+  revisedRecommendation: string
+}
+
+/** Context for a Decision Lab exercise. The recommendation is included only once revealed. */
+export function labPrompt(x: LabExerciseLike, request: string, revealed: boolean, notes = ''): string {
+  return [
+    header(x.domainIds[0]),
+    `Developer Decision Lab exercise: ${x.id}`,
+    '',
+    `Scenario: ${x.scenario}`,
+    `Requirements: ${x.requirements.join('; ')}`,
+    `Constraints: ${x.constraints.join('; ')}`,
+    notes.trim() ? `\nMy proposed approach: ${notes.trim()}` : null,
+    revealed ? `\nThe trainer's recommendation: ${x.recommended}\nChanged requirement: ${x.changedRequirement}\nRevised recommendation: ${x.revisedRecommendation}` : '\n(I have not looked at the trainer\'s recommendation yet. Do not tell me the answer; help me reason.)',
+    '',
+    `What I want: ${request}`,
+    '',
+    footer,
+  ].filter((l) => l !== null).join('\n')
+}

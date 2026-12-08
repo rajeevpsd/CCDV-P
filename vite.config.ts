@@ -26,8 +26,9 @@ function contentIndex(): Plugin {
           this.addWatchFile(resolve(lessonDir, f))
           return JSON.parse(readFileSync(resolve(lessonDir, f), 'utf8')).chapters
         })
-        .map((c: { id: string; domainId: string; order: number; title: string }) => ({
+        .map((c: { id: string; domainId: string; order: number; title: string; parts: Record<string, { body: string }> }) => ({
           id: c.id, domainId: c.domainId, order: c.order, title: c.title,
+          words: Object.values(c.parts).reduce((n, p) => n + p.body.split(/\s+/).filter(Boolean).length, 0),
         }))
         .sort((a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id))
       const qFile = resolve(dataDir, 'questions.json')

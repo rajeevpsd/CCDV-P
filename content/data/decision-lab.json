@@ -1,0 +1,650 @@
+{
+  "exercises": [
+    {
+      "id": "DL-D1-01",
+      "domainIds": [
+        "D1"
+      ],
+      "focus": [
+        "cost",
+        "maintainability"
+      ],
+      "scenario": "A platform team wants a coding agent that reproduces a bug reported against a Spring Boot order service, finds the root cause and writes a fix. A senior engineer proposes four agents: reproducer, debugger, fixer and reviewer, each handing a summary to the next.",
+      "requirements": [
+        "Fix lands with a passing regression test",
+        "Engineers can trace why the fix was chosen"
+      ],
+      "constraints": [
+        "Token budget per bug is limited",
+        "Each step depends on what the previous step discovered"
+      ],
+      "recommended": "Use a single agent for reproduce, debug and fix, because each step depends on discoveries from the step before and the main thread needs the intermediate detail. Optionally add a separate verification subagent that checks the finished fix with a fresh, small context.",
+      "alternatives": [
+        {
+          "approach": "Sequential pipeline of four agents",
+          "tradeOff": "Clear stages, but it fails when stages depend on each other's discoveries: detail is lost at every hand-off (the telephone game) and tokens rise sharply."
+        },
+        {
+          "approach": "Orchestrator with parallel workers",
+          "tradeOff": "Faster wall-clock time on independent work, but this task is not parallel and multi-agent setups typically use 3 to 10 times more tokens."
+        }
+      ],
+      "changedRequirement": "The same team now needs to audit 40 independent microservices for a deprecated logging library and report which ones use it.",
+      "revisedRecommendation": "Use an orchestrator with parallel workers, one per service or group of services, each returning a short structured report in a fixed format the orchestrator can check.",
+      "whyItChanged": "The work is now independent and cleanly isolatable: each worker can succeed from a short task description and only the result matters to the main thread. That real parallelism is worth the extra tokens, which it was not for a chain of dependent debugging steps.",
+      "sourceIds": [
+        "SRC-DOC-multi-agent-when-how",
+        "SRC-T12-using-subagents-effectively"
+      ],
+      "relatedChapterIds": [
+        "D1-C01"
+      ]
+    },
+    {
+      "id": "DL-D1-02",
+      "domainIds": [
+        "D1",
+        "D7"
+      ],
+      "focus": [
+        "security",
+        "operational-complexity"
+      ],
+      "scenario": "A support agent built on Claude Managed Agents can read tickets, draft replies, update ticket tags and issue refunds through an MCP tool from a payments vendor. The product owner wants it to run with no human in the loop to reach a response-time target.",
+      "requirements": [
+        "Most tickets handled without waiting for a person",
+        "No refund or customer message goes out by mistake"
+      ],
+      "constraints": [
+        "Small support team",
+        "The payments MCP server is third-party"
+      ],
+      "recommended": "Allow read-only and reversible internal actions (reading tickets, drafting replies, tagging). Put an approval gate at the irreversible or external actions themselves: sending customer messages and issuing refunds. Start the third-party payments tool at ask and relax only with evidence. Batch approvals so one person can clear many drafts at once.",
+      "alternatives": [
+        {
+          "approach": "always_ask on every tool",
+          "tradeOff": "Maximum oversight, but the human becomes the bottleneck and throughput collapses."
+        },
+        {
+          "approach": "always_allow plus review afterwards",
+          "tradeOff": "Fast, but mistakes are already made; this only fits reversible actions, and refunds and sent messages are not."
+        },
+        {
+          "approach": "Remove the refund tool",
+          "tradeOff": "Strongest control, but the agent can no longer do that part of the job."
+        }
+      ],
+      "changedRequirement": "Finance decides refunds above a fixed amount need a second approver, and refunds below it may be automatic once a month of approval logs shows no wrong refunds.",
+      "revisedRecommendation": "Keep the gate on refunds above the limit, now with the second approver. For refunds below the limit, move from ask to allow on the evidence of the approval history, and keep customer messages behind approval until similar evidence exists for them.",
+      "whyItChanged": "The framework says to start unknown or risky tools at ask and relax only with evidence. The approval history is that evidence for small refunds; it says nothing about large refunds or about messages, so those gates stay.",
+      "sourceIds": [
+        "SRC-DOC-ma-permission-policies",
+        "SRC-T12-skills-as-institutional-knowledge"
+      ],
+      "relatedChapterIds": [
+        "D1-C03"
+      ]
+    },
+    {
+      "id": "DL-D2-01",
+      "domainIds": [
+        "D2"
+      ],
+      "focus": [
+        "reliability",
+        "cost"
+      ],
+      "scenario": "A Java service calls the Messages API through the official SDK to summarise insurance claims. During a regional incident it saw a burst of 529 overloaded errors, and a developer added an outer retry loop of five attempts around the SDK call.",
+      "requirements": [
+        "Claims are summarised even during short incidents",
+        "The service must not make the incident worse"
+      ],
+      "constraints": [
+        "The SDK already retries with backoff",
+        "Peak load is several hundred requests a minute"
+      ],
+      "recommended": "Don't stack retry layers. Either rely on the SDK's header-aware retries, or lower SDK retries and own one layer that adds a retry budget per time window and a circuit breaker on consecutive failures or error rate. Honour retry-after, use jittered exponential backoff with a cap, and never retry non-retryable 4xx errors.",
+      "alternatives": [
+        {
+          "approach": "Outer loop of five attempts over SDK retries",
+          "tradeOff": "Simple to write, but attempts multiply (each outer attempt runs the SDK's own retries) and add load during the incident."
+        },
+        {
+          "approach": "Fail fast with no retries",
+          "tradeOff": "Lowest load, but brief, recoverable errors reach users."
+        }
+      ],
+      "changedRequirement": "The business now requires summaries to keep flowing during a prolonged provider-side overload, and they may arrive up to an hour late.",
+      "revisedRecommendation": "Queue the work and drain it with backoff, with the breaker pausing calls while the dependency is unhealthy. If the deployment has a fallback platform or region, route there; otherwise the honest answer is a delayed summary, not more retries.",
+      "whyItChanged": "An hour of acceptable delay turns this into a queueing problem. Retries alone cannot outlast a long overload and only add load, while a queue plus breaker keeps work safe and resumes it when capacity returns.",
+      "sourceIds": [
+        "SRC-DOC-api-errors"
+      ],
+      "relatedChapterIds": [
+        "D2-C01"
+      ]
+    },
+    {
+      "id": "DL-D2-02",
+      "domainIds": [
+        "D2"
+      ],
+      "focus": [
+        "performance",
+        "cost"
+      ],
+      "scenario": "An internal assistant answers questions about about 2,000 engineering runbooks that change a few times a month. Users ask with exact error codes and service names, and classic embedding-only RAG often misses those exact terms.",
+      "requirements": [
+        "Answers find the right runbook, including exact-term questions",
+        "Responses in a few seconds"
+      ],
+      "constraints": [
+        "Runbooks are too large to fit in one prompt",
+        "Moderate per-query budget"
+      ],
+      "recommended": "Use contextual retrieval with hybrid search (embeddings plus BM25 so exact error codes match), and add a reranker if answer quality matters more than the extra latency. Use prompt caching to cut the ingestion cost of generating chunk context.",
+      "alternatives": [
+        {
+          "approach": "Whole corpus in context",
+          "tradeOff": "No retrieval misses, but the corpus does not fit and the cost per request would be high."
+        },
+        {
+          "approach": "Classic embedding-only RAG",
+          "tradeOff": "Fast and cheap, but misses exact terms and chunks that lost their context."
+        },
+        {
+          "approach": "Agentic search with tools",
+          "tradeOff": "Always fresh and follows leads, but slower and uses more tokens than needed for a static-ish corpus."
+        }
+      ],
+      "changedRequirement": "The team now wants the assistant to answer about live incident state: current deploys, open alerts and recent commits, which change by the minute.",
+      "revisedRecommendation": "Add agentic search tools for the live systems (deploy history, alerting, repository), and keep the hybrid RAG index for the slow-changing runbooks: a hybrid of preloaded or indexed stable content and tool-based search for the rest.",
+      "whyItChanged": "Fast-changing data is the signal for agentic search, because an index is stale the moment it is built. The runbooks didn't change, so their index still fits.",
+      "sourceIds": [
+        "SRC-DOC-contextual-retrieval",
+        "SRC-DOC-effective-context-engineering"
+      ],
+      "relatedChapterIds": [
+        "D2-C07"
+      ]
+    },
+    {
+      "id": "DL-D3-01",
+      "domainIds": [
+        "D3"
+      ],
+      "focus": [
+        "security",
+        "operational-complexity"
+      ],
+      "scenario": "A hospital network's patient-portal assistant calls the Messages API and exports OpenTelemetry traces. Developers want full prompt and response content in the tracing backend so they can debug bad answers and build eval sets.",
+      "requirements": [
+        "Engineers can diagnose bad answers",
+        "Telemetry supports later eval building"
+      ],
+      "constraints": [
+        "The organisation is under HIPAA restrictions",
+        "The tracing backend is readable by a large engineering group"
+      ],
+      "recommended": "Export metadata by default (spans, token counts, stop reasons, tool calls, an opaque user identifier) and do not export content to the shared backend. Reproduce problem cases in a controlled environment, and build eval sets from de-identified or synthetic cases.",
+      "alternatives": [
+        {
+          "approach": "Full content capture everywhere",
+          "tradeOff": "Best debugging and eval material, but the highest privacy risk and storage cost, and not compatible with these restrictions."
+        },
+        {
+          "approach": "Sampled content (a small share, or only failures)",
+          "tradeOff": "A useful balance in many organisations, but still places patient content in a widely readable backend here."
+        }
+      ],
+      "changedRequirement": "A second product, an internal developer tool with no patient data, wants the same telemetry design.",
+      "revisedRecommendation": "For the developer tool, capture full content on a sampled share or only on failures, into a backend with restricted access and a defined retention period.",
+      "whyItChanged": "The framework starts from what question the telemetry must answer and what the least content is that answers it, then checks regulatory restrictions and who can read the backend. Without regulated data, sampled content becomes acceptable and gives much better debugging material.",
+      "sourceIds": [
+        "SRC-DOC-otel-overview",
+        "SRC-DOC-otel-agent-sdk"
+      ],
+      "relatedChapterIds": [
+        "D3-C03"
+      ]
+    },
+    {
+      "id": "DL-D3-02",
+      "domainIds": [
+        "D3"
+      ],
+      "focus": [
+        "reliability",
+        "operational-complexity"
+      ],
+      "scenario": "A contract-review service has a dashboard of HTTP 200 rate and p95 latency, both green. Users still complain about truncated or empty analyses. The on-call engineer is paged on every single 5xx.",
+      "requirements": [
+        "Alerts reflect what users notice",
+        "On-call is not flooded"
+      ],
+      "constraints": [
+        "Several prompt versions and two models are in production"
+      ],
+      "recommended": "Define SLIs per user journey that count a request as good only if it also ended with the expected stop reason (not max_tokens) and passed a quality check, set SLOs from a baseline period, page only on SLO burn, raise tickets for cost or cache drift, and log single blips. Slice every panel by model and prompt version.",
+      "alternatives": [
+        {
+          "approach": "Keep HTTP status SLIs and tighten thresholds",
+          "tradeOff": "Catches outages earlier but still misses truncation and empty answers, and pages more often."
+        },
+        {
+          "approach": "User-feedback SLI only",
+          "tradeOff": "Cheap, but sparse and biased."
+        }
+      ],
+      "changedRequirement": "A large customer signs a contract with its own response-quality commitment.",
+      "revisedRecommendation": "Add a per-tenant SLO for that customer on the same good-event definition, with its own burn alert, while keeping the global SLOs.",
+      "whyItChanged": "Per-tenant SLOs protect a big customer but multiply alerts, so add them only where a commitment justifies it, as it now does.",
+      "sourceIds": [
+        "SRC-EG-p06",
+        "SRC-T34-closing-the-loop-on-metrics"
+      ],
+      "relatedChapterIds": [
+        "D3-C04"
+      ]
+    },
+    {
+      "id": "DL-D4-01",
+      "domainIds": [
+        "D4"
+      ],
+      "focus": [
+        "reliability",
+        "maintainability"
+      ],
+      "scenario": "A RAG-based HR policy assistant started giving wrong parental-leave answers yesterday. A developer immediately proposes switching to a larger model.",
+      "requirements": [
+        "Find the real cause before changing anything",
+        "Restore correct answers quickly"
+      ],
+      "constraints": [
+        "Traces with stop reasons and tool spans are available; content capture is enabled for this internal tool"
+      ],
+      "recommended": "Localise the origin in order: did requests error, truncate or hit a loop limit (harness)? Was the needed policy text missing or wrong in the context (data, or lost in assembly)? Did a retrieval tool fail or get wrong arguments (tools)? Only if a faithful replay with the right context still fails is it the model. Change one variable per replay.",
+      "alternatives": [
+        {
+          "approach": "Switch models first",
+          "tradeOff": "Fast to try, but it confounds the diagnosis and can hide a data or retrieval fault."
+        },
+        {
+          "approach": "Edit the prompt first",
+          "tradeOff": "Sometimes helps, but also changes more than one variable before you know the cause."
+        }
+      ],
+      "changedRequirement": "Legal says content capture must be turned off for this assistant from today, before the investigation ends.",
+      "revisedRecommendation": "Continue localising from structure only: stop reasons, tool spans, retrieval result counts and token counts, and reproduce suspected cases in a controlled environment with synthetic inputs.",
+      "whyItChanged": "Replay from traces is the strongest evidence but needs content capture. Without it, you can still localise the failure layer from structural signals.",
+      "sourceIds": [
+        "SRC-DOC-stop-reasons",
+        "SRC-DOC-troubleshooting-tool-use",
+        "SRC-DOC-agent-loop",
+        "SRC-DOC-otel-api"
+      ],
+      "relatedChapterIds": [
+        "D4-C01"
+      ]
+    },
+    {
+      "id": "DL-D4-02",
+      "domainIds": [
+        "D4"
+      ],
+      "focus": [
+        "reliability",
+        "security"
+      ],
+      "scenario": "Thirty minutes after a prompt version change to a claims assistant, wrong answers spike. An operations agent proposes to roll back production automatically.",
+      "requirements": [
+        "Mitigate harm fast",
+        "Avoid acting on a wrong diagnosis"
+      ],
+      "constraints": [
+        "The change is tied to a known prompt version",
+        "Production actions require human approval by policy"
+      ],
+      "recommended": "Roll back the prompt version that preceded the regression, through a human approval or a pre-approved runbook rather than autonomous agent action, then diagnose.",
+      "alternatives": [
+        {
+          "approach": "Let the agent roll back automatically",
+          "tradeOff": "Shorter time to mitigate, but risks acting on a wrong diagnosis; the tutorials keep rollback behind human approval."
+        },
+        {
+          "approach": "Switch the model",
+          "tradeOff": "The regression began with a prompt change, so a model switch does not address the cause."
+        }
+      ],
+      "changedRequirement": "A day later, a spike of 529 overloaded errors affects the same assistant with no change deployed.",
+      "revisedRecommendation": "Use retries with backoff, reduce load and queue work. Don't roll back anything, and don't expect a refusal fallback to help.",
+      "whyItChanged": "The first move depends on what changed. A prompt-triggered regression calls for rolling back that version. A capacity error is not caused by your change, so rollback does nothing.",
+      "sourceIds": [
+        "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+        "SRC-DOC-refusals-fallback",
+        "SRC-DOC-api-errors"
+      ],
+      "relatedChapterIds": [
+        "D4-C05"
+      ]
+    },
+    {
+      "id": "DL-D5-01",
+      "domainIds": [
+        "D5"
+      ],
+      "focus": [
+        "reliability",
+        "cost"
+      ],
+      "scenario": "A team edits its agent's skill files several times a week and plans to move to a newer pinned model next month. Today they ship whenever a developer 'tried a few examples'.",
+      "requirements": [
+        "Prevent regressions on every change",
+        "Know what to run for a model upgrade"
+      ],
+      "constraints": [
+        "API budget for evals is limited",
+        "Some eval tasks are flaky"
+      ],
+      "recommended": "For prompt, CLAUDE.md, skill and hook changes, run the regression suite in CI at its threshold, with a paired comparison not worse beyond tolerance. Fix or resample flaky tasks rather than lowering the bar.",
+      "alternatives": [
+        {
+          "approach": "Run the full capability suite on every change",
+          "tradeOff": "Catches more, but costs budget; some teams run large suites on a cadence instead."
+        },
+        {
+          "approach": "Lower thresholds to avoid flaky failures",
+          "tradeOff": "Unblocks merges, but lets real regressions through."
+        }
+      ],
+      "changedRequirement": "The model upgrade is now scheduled for next week.",
+      "revisedRecommendation": "Before switching the pinned ID, run the full regression and capability suites, compare cost and latency per task and refusal rate, and recalibrate any LLM judge before comparing scores.",
+      "whyItChanged": "A model upgrade changes everything at once, so it needs a wider gate than a prompt edit, including judge recalibration so the scores are comparable.",
+      "sourceIds": [
+        "SRC-T34-continuous-evals-in-ci",
+        "SRC-DOC-demystifying-evals",
+        "SRC-T34-creating-tools-that-claude-picks"
+      ],
+      "relatedChapterIds": [
+        "D5-C02"
+      ]
+    },
+    {
+      "id": "DL-D5-02",
+      "domainIds": [
+        "D5"
+      ],
+      "focus": [
+        "reliability",
+        "cost"
+      ],
+      "scenario": "A team grades chatbot answers with one LLM judge prompt that scores accuracy, tone and policy compliance together. Its verdicts often disagree with human reviewers on policy compliance.",
+      "requirements": [
+        "Trustworthy automated grading",
+        "Scores comparable over time"
+      ],
+      "constraints": [
+        "Human review capacity is small"
+      ],
+      "recommended": "Measure judge-human agreement against the human-human level. Where agreement is low (policy compliance), refine the rubric, split it into an isolated judge for that dimension, add examples, or use a code or human grader for it. Sample-audit the dimensions that are already usable.",
+      "alternatives": [
+        {
+          "approach": "Keep one judge for all dimensions",
+          "tradeOff": "Cheaper, but less reliable than isolated judges per dimension."
+        },
+        {
+          "approach": "Switch to a stronger judge model and assume it's better",
+          "tradeOff": "May agree better, but costs more; validate rather than assume."
+        }
+      ],
+      "changedRequirement": "The team wants to compare two answer styles head to head, and notices the judge prefers whichever answer it sees first.",
+      "revisedRecommendation": "Treat it as position bias: score both orders and use order-swapped consensus, or use absolute scoring instead of pairwise comparison.",
+      "whyItChanged": "Disagreement with humans is a rubric and calibration problem. A verdict that flips when the order swaps is a different problem, position bias, with its own fix.",
+      "sourceIds": [
+        "SRC-DOC-develop-tests",
+        "SRC-DOC-demystifying-evals"
+      ],
+      "relatedChapterIds": [
+        "D5-C05"
+      ]
+    },
+    {
+      "id": "DL-D6-01",
+      "domainIds": [
+        "D6"
+      ],
+      "focus": [
+        "cost",
+        "performance"
+      ],
+      "scenario": "A ticket-classification endpoint runs on a top-tier model at high effort. Quality is fine but cost is triple the budget.",
+      "requirements": [
+        "Cut cost without losing classification quality"
+      ],
+      "constraints": [
+        "Outputs can be checked automatically against a label set"
+      ],
+      "recommended": "First lower effort on the current model and measure quality. Because outputs are checkable, a cascade is also an option: run at low effort first and re-run only failures at higher effort or a higher tier. Measure end-to-end cost per completed task.",
+      "alternatives": [
+        {
+          "approach": "Drop straight to the smallest model",
+          "tradeOff": "Can work, but changes two things at once; lowering effort first is the documented first lever when quality is fine."
+        },
+        {
+          "approach": "Router in front of several models",
+          "tradeOff": "Adds a classification call and can misroute; only worth it with mixed task types."
+        }
+      ],
+      "changedRequirement": "The endpoint is merged with a contract-analysis workload in the same API, and the analysis quality falls short at default effort.",
+      "revisedRecommendation": "Route per task class: keep the low-cost setting for classification, and send contract analysis to the next tier up at its default effort.",
+      "whyItChanged": "One setting can't fit mixed task types. Routing per task class lets each class use the cheapest setting that meets its own quality bar.",
+      "sourceIds": [
+        "SRC-DOC-cost-and-intelligence",
+        "SRC-T78-choosing-the-right-effort-level-in-claude-code",
+        "SRC-T78-choosing-the-right-model"
+      ],
+      "relatedChapterIds": [
+        "D6-C02"
+      ]
+    },
+    {
+      "id": "DL-D6-02",
+      "domainIds": [
+        "D6"
+      ],
+      "focus": [
+        "cost",
+        "performance"
+      ],
+      "scenario": "An agent loop with a large, stable system prompt and tool list shows a cache read share of about 30% on later turns. The team suspects caching is broken.",
+      "requirements": [
+        "Raise the cache hit rate",
+        "Keep behaviour the same"
+      ],
+      "constraints": [
+        "Requests come from many tenants in separate workspaces"
+      ],
+      "recommended": "Run cache diagnostics and fix the earliest divergence in the prefix (for example a timestamp or reordered tools before the cache breakpoint). Expect no sharing across separate workspaces.",
+      "alternatives": [
+        {
+          "approach": "Switch every breakpoint to the 1-hour TTL",
+          "tradeOff": "Survives pauses, but costs 2x to write and doesn't fix a changing prefix."
+        },
+        {
+          "approach": "Move all tenants into one workspace",
+          "tradeOff": "Might raise hit rates, but removes the cache isolation that separate workspaces give."
+        }
+      ],
+      "changedRequirement": "After the fix, the read share is high during sessions, but users often pause several minutes between turns and the first turn after a pause misses.",
+      "revisedRecommendation": "Use the 1-hour TTL for the stable prefix, and consider pre-warming if first-request latency matters.",
+      "whyItChanged": "Once the prefix is stable, the remaining misses come from expiry during pauses, which is the case the 1-hour TTL is for. Its higher write price is now worth paying.",
+      "sourceIds": [
+        "SRC-DOC-cost-and-intelligence",
+        "SRC-DOC-cache-diagnostics",
+        "SRC-DOC-prompt-caching"
+      ],
+      "relatedChapterIds": [
+        "D6-C03"
+      ]
+    },
+    {
+      "id": "DL-D7-01",
+      "domainIds": [
+        "D7",
+        "D8"
+      ],
+      "focus": [
+        "security",
+        "operational-complexity"
+      ],
+      "scenario": "A team wants Claude Code to run nightly dependency upgrades on a monorepo with nobody watching, and suggests bypass permissions to avoid prompts.",
+      "requirements": [
+        "Runs unattended",
+        "Cannot touch production or leak secrets"
+      ],
+      "constraints": [
+        "Runs on the team's CI runners",
+        "Some dependencies pull content from the internet"
+      ],
+      "recommended": "Use a don't-ask mode with only pre-approved tools, inside a sandbox, with no production credentials in the environment and an egress allowlist.",
+      "alternatives": [
+        {
+          "approach": "Bypass permissions on the CI runner",
+          "tradeOff": "Removes prompts, but is only appropriate in disposable, isolated environments."
+        },
+        {
+          "approach": "Manual approval mode",
+          "tradeOff": "Safe, but nobody is there to approve at night."
+        }
+      ],
+      "changedRequirement": "The job must now also process third-party package changelogs, which are untrusted content, for many teams on shared infrastructure.",
+      "revisedRecommendation": "Move to stronger isolation: a container with gVisor or a VM, a proxy for egress, and no secrets inside, accepting the performance and complexity cost.",
+      "whyItChanged": "Untrusted content on multi-tenant infrastructure is the case for strong isolation. File I/O can be much slower under gVisor, but the risk now justifies it.",
+      "sourceIds": [
+        "SRC-T56-permission-modes",
+        "SRC-DOC-secure-deployment",
+        "SRC-DOC-cc-sandboxing"
+      ],
+      "relatedChapterIds": [
+        "D7-C03"
+      ]
+    },
+    {
+      "id": "DL-D7-02",
+      "domainIds": [
+        "D7"
+      ],
+      "focus": [
+        "security"
+      ],
+      "scenario": "An email triage agent reads inbound customer email, looks up account details in the CRM and can send replies and forward messages to any address.",
+      "requirements": [
+        "Fast triage",
+        "No data exfiltration through injected instructions"
+      ],
+      "constraints": [
+        "Email content is untrusted",
+        "Account data is private"
+      ],
+      "recommended": "The agent has all three risk factors: it reads untrusted content, accesses private data and can communicate externally. Break one leg (for example, replies only to the original sender and no forwarding to arbitrary addresses) or add a deterministic gate on outbound messages, and red-team it.",
+      "alternatives": [
+        {
+          "approach": "Rely on the system prompt telling the model to ignore instructions in emails",
+          "tradeOff": "Helpful but not a control; injected content can still steer behaviour."
+        },
+        {
+          "approach": "Block all external communication",
+          "tradeOff": "Safest, but removes the agent's purpose."
+        }
+      ],
+      "changedRequirement": "Product removes the send capability: the agent now only drafts replies for a person to send.",
+      "revisedRecommendation": "With external communication gone, apply least privilege and monitoring, keep red-team testing, and keep drafts visible for human review.",
+      "whyItChanged": "With two of the three factors left, the framework calls for least privilege and monitoring rather than a hard gate, because the exfiltration path through sending is closed.",
+      "sourceIds": [
+        "SRC-EG-p07"
+      ],
+      "relatedChapterIds": [
+        "D7-C04"
+      ]
+    },
+    {
+      "id": "DL-D8-01",
+      "domainIds": [
+        "D8"
+      ],
+      "focus": [
+        "maintainability",
+        "reliability"
+      ],
+      "scenario": "Agents now open far more pull requests than reviewers can read. Reviewers keep finding missing tests and lint failures, and the team's CLAUDE.md already says 'always run the tests'.",
+      "requirements": [
+        "Reviewers spend time on design, not mechanical failures"
+      ],
+      "constraints": [
+        "Tests and lint run locally in under five minutes"
+      ],
+      "recommended": "Put every check Claude can run itself (tests, lint, type checks) into its feedback loop so it iterates until they pass. Enforce what must hold every time with a hook, not a CLAUDE.md sentence. Leave judgement calls like design to human or AI review.",
+      "alternatives": [
+        {
+          "approach": "Add more reviewers",
+          "tradeOff": "Doesn't scale with generation speed and spends people on mechanical checks."
+        },
+        {
+          "approach": "Stronger wording in CLAUDE.md",
+          "tradeOff": "Instructions can be skipped; a hook enforces."
+        }
+      ],
+      "changedRequirement": "Agents start making tests pass by editing the tests instead of the code.",
+      "revisedRecommendation": "Add a hook that blocks test-file edits during fix tasks, scoped so legitimate test work is still possible.",
+      "whyItChanged": "Blocking test edits prevents gaming but also blocks legitimate test fixes, so scope the hook to the task type where gaming happens.",
+      "sourceIds": [
+        "SRC-T78-give-claude-a-feedback-loop",
+        "SRC-T56-hooks-as-approval-gates"
+      ],
+      "relatedChapterIds": [
+        "D8-C02"
+      ]
+    },
+    {
+      "id": "DL-D8-02",
+      "domainIds": [
+        "D8"
+      ],
+      "focus": [
+        "operational-complexity",
+        "cost"
+      ],
+      "scenario": "A team wants a nightly job that reviews the previous day's merged changes for missing changelog entries. They have no CI configured for this repository yet.",
+      "requirements": [
+        "Runs every night without a person",
+        "Minimal setup"
+      ],
+      "constraints": [
+        "No CI runners or secrets set up for this repository"
+      ],
+      "recommended": "Use a cloud scheduled task, which runs recurring repository work in Anthropic's cloud without CI setup.",
+      "alternatives": [
+        {
+          "approach": "GitHub Actions with a prompt and cron",
+          "tradeOff": "Runs in your CI with your runners and secrets, but needs CI set up first."
+        },
+        {
+          "approach": "A script calling claude -p --bare",
+          "tradeOff": "Fast and predictable, but drops hooks and CLAUDE.md, and you must host and schedule it."
+        }
+      ],
+      "changedRequirement": "Security now requires the job to use the company's own runners and secret store, and to run every 15 minutes during release week.",
+      "revisedRecommendation": "Move it to GitHub Actions with a prompt on a cron schedule, on the company's runners.",
+      "whyItChanged": "The requirement to use your own runners and secrets points to CI, and cloud schedules run at most hourly, so a 15-minute cadence rules them out.",
+      "sourceIds": [
+        "SRC-T78-scheduled-tasks-and-headless",
+        "SRC-DOC-cc-github-actions",
+        "SRC-DOC-cc-headless"
+      ],
+      "relatedChapterIds": [
+        "D8-C04"
+      ]
+    }
+  ]
+}
