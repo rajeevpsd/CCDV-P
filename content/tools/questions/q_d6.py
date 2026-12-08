@@ -76,7 +76,7 @@ QS.append(Q("Q-D6-0005","D6-C03","intermediate",
  ("Pre-warm the cache with a dummy request before each real request to the API.", False,
   "Pre-warming caches a prefix that is different on the next request anyway.")],
 """Request prefix order is tools, then system, then messages. Keep volatile content out of the cached prefix; diagnostics name the earliest divergence.""",
-"""Making prompts cache-friendly.""","""Every request misses with `system_changed` → move the timestamp.""",[CDIAG, PC], ts=True))
+"""Making prompts cache-friendly.""","""Every request misses with `system_changed` → move the timestamp.""",[CDIAG, PC], ts="2026-12-08"))
 
 QS.append(Q("Q-D6-0006","D6-C03","foundation",
 """A team added `cache_control` to a short 300-token system prompt. There are no errors, but cache reads stay at zero.""",
@@ -90,7 +90,7 @@ QS.append(Q("Q-D6-0006","D6-C03","foundation",
  ("System prompts cannot be cached; only tool definitions and messages can be.", False,
   "System prompts can be cached; the prefix length is the issue.")],
 """Prompts shorter than the minimum cacheable length (512 tokens on current models, per the docs at time of writing) are not cached and do not raise an error.""",
-"""Diagnosing silent cache misses.""","""Short prompt, no cache hits, no errors → below minimum length.""",[PC], ts=True))
+"""Diagnosing silent cache misses.""","""Short prompt, no cache hits, no errors → below minimum length.""",[PC], ts="2026-12-08"))
 
 QS.append(Q("Q-D6-0007","D6-C04","foundation",
 """A marketing team runs a nightly job that rewrites 200,000 product descriptions. Nobody needs results before morning, and cost matters.""",
@@ -176,4 +176,4 @@ QS.append(Q("Q-D6-0012","D6-C06","advanced",
  ("Switch to the largest model, which ignores effort settings on simple tasks anyway.", False,
   "Larger models do not ignore effort, and the change raises cost.")],
 """Effort is a behavioural signal set in `output_config`, not a strict token budget. Lower it for simple tasks; raise it when the model stops early.""",
-"""Tuning effort and thinking for latency and cost.""","""Effort goes in `output_config`; thinking is adaptive on current models.""",[EFF, T_THINK, T_EFF], ts=True))
+"""Tuning effort and thinking for latency and cost.""","""Effort goes in `output_config`; thinking is adaptive on current models.""",[EFF, T_THINK, T_EFF], ts="2026-12-08"))

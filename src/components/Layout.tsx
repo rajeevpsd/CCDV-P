@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { navItems } from './nav.ts'
 import Icon from './Icon.tsx'
 import ThemeToggle from './ThemeToggle.tsx'
+import { Loading } from './ui.tsx'
+import { useProgress } from '../lib/progress.tsx'
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -64,7 +66,16 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen lg:flex">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm">
+      <a
+        href="#main"
+        onClick={(e) => {
+          // HashRouter owns the URL hash, so move focus without changing it.
+          e.preventDefault()
+          const main = document.getElementById('main')
+          main?.focus()
+          main?.scrollIntoView()
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm">
         Skip to content
       </a>
 
@@ -101,8 +112,21 @@ export default function Layout() {
       )}
 
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-8">
-        <Outlet />
+        <StorageNotice />
+        <Suspense fallback={<Loading what="page" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
+  )
+}
+
+function StorageNotice() {
+  const { ready, persistent } = useProgress()
+  if (!ready || persistent) return null
+  return (
+    <p role="status" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+      This browser isn't letting the app save data, so your progress lasts only until you close the tab.
+    </p>
   )
 }

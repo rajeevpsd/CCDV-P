@@ -219,8 +219,10 @@ def main():
             err(f"{qid}: validated question on a chapter with no verified source")
         if q["mockEligible"] and q["status"] != "validated":
             err(f"{qid}: only validated questions may be mockEligible")
-        if q["mockEligible"] and q.get("dependsOnTimeSensitiveFact"):
-            err(f"{qid}: questions that hinge on time-sensitive facts cannot be scored in mocks")
+        if q["mockEligible"] and q.get("dependsOnTimeSensitiveFact") and not q.get("factsVerifiedOn"):
+            err(f"{qid}: time-sensitive question needs factsVerifiedOn before it can be scored in mocks")
+        if q.get("factsVerifiedOn") and not q.get("dependsOnTimeSensitiveFact"):
+            err(f"{qid}: factsVerifiedOn is only for time-sensitive questions")
 
     glossary = {t["id"]: t for t in data.get("glossary.json", {}).get("terms", [])}
     for t in glossary.values():

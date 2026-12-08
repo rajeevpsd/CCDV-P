@@ -1,22 +1,27 @@
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router'
 import Layout from './components/Layout.tsx'
 import Home from './pages/Home.tsx'
-import Practice from './pages/Practice.tsx'
-import MockExam from './pages/MockExam.tsx'
-import Learn from './pages/Learn.tsx'
-import Focus from './pages/Focus.tsx'
-import Glossary from './pages/Glossary.tsx'
-import Progress from './pages/Progress.tsx'
 import NotFound from './pages/NotFound.tsx'
+
+// Each section loads on first visit, so the first page stays small.
+const Learn = lazy(() => import('./pages/Learn.tsx'))
+const Chapter = lazy(() => import('./pages/Chapter.tsx'))
+const Practice = lazy(() => import('./pages/Practice.tsx'))
+const MockExam = lazy(() => import('./pages/MockExam.tsx'))
+const Focus = lazy(() => import('./pages/Focus.tsx'))
+const Glossary = lazy(() => import('./pages/Glossary.tsx'))
+const Progress = lazy(() => import('./pages/Progress.tsx'))
 
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
+        <Route path="learn" element={<Learn />} />
+        <Route path="learn/:chapterId" element={<Chapter />} />
         <Route path="practice" element={<Practice />} />
         <Route path="mock-exam" element={<MockExam />} />
-        <Route path="learn" element={<Learn />} />
         <Route path="focus" element={<Focus />} />
         <Route path="glossary" element={<Glossary />} />
         <Route path="progress" element={<Progress />} />

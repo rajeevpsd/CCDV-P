@@ -2,16 +2,17 @@
 
 A study platform for the **Claude Certified Developer Professional (CCDV-P)** exam: blueprint-aligned lessons, original scenario-based practice questions and blueprint-weighted mock exams. It is a static site that runs entirely in the browser and needs no external AI services or API keys.
 
-Live site (after GitHub Pages is enabled): https://rajeevpsd.github.io/CCDV-P/
+Live site: https://rajeevpsd.github.io/CCDV-P/
 
 ## What is in this repository
 
 | Path | Contents |
 | --- | --- |
-| `content/data/` | The validated study content: 8 exam domains, 50 lesson chapters, 150 questions, 139 traceable sources. **This is the source of truth.** |
+| `content/data/` | The validated study content: 8 exam domains, 50 lesson chapters, 150 questions, 76 glossary terms, 139 traceable sources. **This is the source of truth.** |
 | `content/schemas/` | JSON Schemas for every content file. |
 | `content/tools/validate.py` | Checks schemas, IDs, cross-references and mock-eligibility rules. |
 | `content/tools/questions/` | Question-bank generators and helpers (answer-position balancing, review rendering). |
+| `content/tools/glossary/` | Glossary source (`terms.py`) and `build.py`, which writes `data/glossary.json`. |
 | `content/review/` | Human-readable review copies of lessons and questions, plus phase reports. |
 | `src/` | The React + TypeScript app. |
 
@@ -25,7 +26,7 @@ Requires Node 22+ and Python 3.10+.
 npm install
 npm run dev               # http://localhost:5173/CCDV-P/
 npm run typecheck
-npm test                  # content integrity and blueprint allocation tests
+npm test                  # content integrity, rendering, grading, mock assembly and readiness tests
 npm run build             # production build in dist/
 pip install jsonschema referencing
 npm run validate:content  # full content validation
@@ -33,7 +34,9 @@ npm run validate:content  # full content validation
 
 ## Stack
 
-React, TypeScript, Vite and Tailwind CSS, with hash routing so deep links work on GitHub Pages. Progress storage (IndexedDB), the Study Coach and adaptive practice arrive in later phases.
+React, TypeScript, Vite and Tailwind CSS, with hash routing so deep links work on GitHub Pages. Progress (chapter completion, answers, bookmarks, mock attempts, settings) is stored in the browser with IndexedDB, falling back to memory with a notice if IndexedDB is unavailable. Each section and each domain's lessons load on demand; a build-time index (`virtual:content-index` in `vite.config.ts`) gives Home and Learn the chapter and question lists without loading the full files.
+
+Time-sensitive questions (product facts that can change) are scored in mocks only once re-verified against current docs; the date is stored in `factsVerifiedOn` and enforced by the validator.
 
 ## Deployment
 
@@ -47,7 +50,7 @@ React, TypeScript, Vite and Tailwind CSS, with hash routing so deep links work o
 | 2 Content architecture | Done |
 | 3 Lessons (D1–D8) | Done, approved |
 | 4 Question bank | Done, approved |
-| 5 App foundation | This release |
-| 6 Core features (Practice, Mock exam, Learn reader, Glossary) | Next |
-| 7 Study Coach, adaptive practice, Focus, Progress | Planned |
+| 5 App foundation | Done, deployed |
+| 6 Core features (Home, Learn reader, Practice, Mock exam, Glossary) | This release |
+| 7 Study Coach, adaptive practice, Focus, Progress, tutor handoff | Next |
 | 8 Testing and deployment hardening | Planned |

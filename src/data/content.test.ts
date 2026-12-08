@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { chapters, domains, getSource, questions } from './content.ts'
+import { chapters as chapterMeta, domains, questionMeta } from './meta.ts'
+import { getSource } from './sources.ts'
+import { questions } from './questionBank.ts'
+import { loadDomainChapters } from './lessons.ts'
+import type { Chapter } from '../types/content'
+
+const chapters: Chapter[] = (await Promise.all(domains.map((d) => loadDomainChapters(d.id)))).flat()
 import { allocateByWeight } from './mockBlueprint.ts'
 import { exam } from './exam.ts'
 
 describe('bundled content', () => {
+  it('the generated index matches the full lesson and question files', () => {
+    expect(chapterMeta.map((c) => c.id)).toEqual(chapters.map((c) => c.id).sort())
+    expect(chapterMeta).toHaveLength(50)
+    expect(questionMeta.map((q) => q.id).sort()).toEqual(questions.map((q) => q.id).sort())
+  })
+
   it('has the 8 official domains with weights totalling 100%', () => {
     expect(domains.map((d) => d.id)).toEqual(['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'])
     expect(domains.reduce((s, d) => s + d.weightPercent, 0)).toBe(100)
@@ -30,10 +42,10 @@ describe('bundled content', () => {
     }
   })
 
-  it('keeps time-sensitive and unvalidated questions out of scored mocks', () => {
+  it('only scores validated questions, and time-sensitive ones only after re-verification', () => {
     for (const q of questions.filter((x) => x.mockEligible)) {
       expect(q.status).toBe('validated')
-      expect(q.dependsOnTimeSensitiveFact ?? false).toBe(false)
+      if (q.dependsOnTimeSensitiveFact) expect(q.factsVerifiedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     }
   })
 })

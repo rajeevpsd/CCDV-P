@@ -36,7 +36,7 @@ QS.append(Q("Q-D4-0002","D4-C01","foundation",
  ("Catch the error in the tool and silently drop unknown fields before creating the ticket.", False,
   "This hides the problem and still lets wrong types through.")],
 """Malformed or extra tool parameters are a tool-definition problem. `strict: true` and `input_examples` address it directly.""",
-"""Fixing tool-call errors at the tool layer.""","""Extra or invalid tool parameters → `strict: true` / `input_examples`.""",[TTU], ts=True))
+"""Fixing tool-call errors at the tool layer.""","""Extra or invalid tool parameters → `strict: true` / `input_examples`.""",[TTU], ts="2026-12-08"))
 
 QS.append(Q("Q-D4-0003","D4-C01","advanced",
 """An HR assistant answers a policy question incorrectly. Investigation shows the retrieved document is the 2023 handbook, which states the old rule; the 2026 handbook was never indexed. Replaying the exact request with the 2026 text in context gives the right answer.""",
@@ -122,7 +122,7 @@ QS.append(Q("Q-D4-0008","D4-C03","advanced",
  ("Raise `max_tokens` so the model has room to write its full reasoning out.", False,
   "Budget is unrelated to why the request is refused.")],
 """Refusal handling depends on the category. `reasoning_extraction` is fixed in the prompt or schema; other categories in legitimate workflows can use a fallback model.""",
-"""Choosing the refusal remedy by category.""","""`reasoning_extraction` → fix the prompt, not the model.""",[REF], ts=True))
+"""Choosing the refusal remedy by category.""","""`reasoning_extraction` → fix the prompt, not the model.""",[REF], ts="2026-12-08"))
 
 # ---------------- C04 grounding failures
 QS.append(Q("Q-D4-0009","D4-C04","intermediate",

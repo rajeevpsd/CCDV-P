@@ -1,14 +1,49 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { readFileSync, readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// GitHub Pages serves the site from https://<user>.github.io/CCDV-P/,
-// so production assets need that base path. Hash routing keeps deep links working on static hosting.
+/**
+ * `virtual:content-index` exposes a small index of chapters and questions (ids, titles,
+ * domain, difficulty) so pages such as Home and Learn don't have to load the full lesson
+ * and question files. It is generated from content/data at build time, so it can't drift.
+ */
+function contentIndex(): Plugin {
+  const id = 'virtual:content-index'
+  const resolved = '\0' + id
+  const dataDir = resolve(import.meta.dirname, 'content/data')
+  return {
+    name: 'ccdvp-content-index',
+    resolveId: (source) => (source === id ? resolved : undefined),
+    load(loadId) {
+      if (loadId !== resolved) return
+      const lessonDir = resolve(dataDir, 'lessons')
+      const chapters = readdirSync(lessonDir)
+        .filter((f) => f.endsWith('.json'))
+        .flatMap((f) => {
+          this.addWatchFile(resolve(lessonDir, f))
+          return JSON.parse(readFileSync(resolve(lessonDir, f), 'utf8')).chapters
+        })
+        .map((c: { id: string; domainId: string; order: number; title: string }) => ({
+          id: c.id, domainId: c.domainId, order: c.order, title: c.title,
+        }))
+        .sort((a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id))
+      const qFile = resolve(dataDir, 'questions.json')
+      this.addWatchFile(qFile)
+      const questions = JSON.parse(readFileSync(qFile, 'utf8')).questions
+        .filter((q: { status: string }) => q.status === 'validated')
+        .map((q: { id: string; domainId: string; chapterId: string; difficulty: string; type: string; mockEligible: boolean }) => ({
+          id: q.id, domainId: q.domainId, chapterId: q.chapterId, difficulty: q.difficulty, type: q.type, mockEligible: q.mockEligible,
+        }))
+      return `export const chapterIndex = ${JSON.stringify(chapters)};\nexport const questionIndex = ${JSON.stringify(questions)};\n`
+    },
+  }
+}
+
 export default defineConfig({
   base: '/CCDV-P/',
-  plugins: [react(), tailwindcss()],
-  test: {
-    include: ['src/**/*.test.ts'],
-  },
+  plugins: [contentIndex(), react(), tailwindcss()],
+  test: { include: ['src/**/*.test.ts', 'src/**/*.test.tsx'] },
 })

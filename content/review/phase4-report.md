@@ -51,3 +51,12 @@ Date: 2026-12-08. Status: **complete**. Rajeev approved D1 after review and pre-
 
 ## Next
 **Phase 5: Application foundation.** This means React, TypeScript, Vite, Tailwind and GitHub Pages. Any repository change needs Rajeev's go-ahead.
+
+## Addendum (2026-12-08): time-sensitive questions re-verified
+
+Decision: time-sensitive questions may be scored in mock exams once re-verified against current official docs.
+
+- All 31 time-sensitive questions were re-checked against the current docs pages they cite on 2026-12-08. Each now carries `factsVerifiedOn: "2026-12-08"` and is mock-eligible.
+- One correction: Q-D2-0008's scenario said the MCP connector broke after failover to Claude on Google Cloud (Anthropic managed). Current docs list the MCP connector (beta) as available there; MCP tunnels are not. The scenario now says MCP tunnel, matching the option rationale and the D2 lesson. The answers are unchanged.
+- Validator rule: a time-sensitive question is mock-eligible only with `factsVerifiedOn`.
+- Mock pool: 150 eligible (was 119). Each domain now has at least twice its 70-item allocation except D6 (12 for 6) and D8 (15 for 7), which still allow two distinct forms.

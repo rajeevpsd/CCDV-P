@@ -41,7 +41,8 @@
         "sourceIds": { "$ref": "common.schema.json#/$defs/sourceRefList" },
         "status": { "enum": ["draft", "validated", "retired"] },
         "mockEligible": { "type": "boolean" },
-        "dependsOnTimeSensitiveFact": { "type": "boolean", "default": false }
+        "dependsOnTimeSensitiveFact": { "type": "boolean", "default": false },
+        "factsVerifiedOn": { "type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Date the time-sensitive fact was last re-checked against current official docs. Required for a time-sensitive question to be mock-eligible." }
       },
       "allOf": [
         { "if": { "properties": { "type": { "const": "single" } } }, "then": { "properties": { "selectCount": { "const": 1 } } } },

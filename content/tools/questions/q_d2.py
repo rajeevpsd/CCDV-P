@@ -110,10 +110,10 @@ QS.append(Q("Q-D2-0007","D2-C02","advanced",
  ("The beta header was missing, so the API silently ignored the `fallbacks` parameter.", False,
   "Nothing indicates a missing header, and the behaviour seen is exactly what the feature does when configured: no effect on overload errors.")],
 """Server-side fallback (beta) handles refusals only. Availability problems (429, 529, 5xx) need retry policy, circuit breakers and routing.""",
-"""Matching each failure class to the right resilience mechanism.""","""Refusal → fallback model. Overload → retry, breaker, route.""",[REF], ts=True))
+"""Matching each failure class to the right resilience mechanism.""","""Refusal → fallback model. Overload → retry, breaker, route.""",[REF], ts="2026-12-08"))
 
 QS.append(Q("Q-D2-0008","D2-C02","advanced",
-"""To survive regional outages, a team added a fallback path that sends the same requests to Claude on Google Cloud (Anthropic managed). After a failover, requests that use the MCP connector to reach an internal server broke, and the service's API keys were rejected.""",
+"""To survive regional outages, a team added a fallback path that sends the same requests to Claude on Google Cloud (Anthropic managed). After a failover, requests that reach an internal MCP server through an MCP tunnel broke, and the service's API keys were rejected.""",
 """Which TWO lessons apply?""",
 [("Before adding a fallback platform, check each feature the request uses is supported there.", True,
   "Fallback targets differ in features. Google Cloud (Anthropic managed) does not support MCP tunnels, so the MCP step failed."),
@@ -126,7 +126,7 @@ QS.append(Q("Q-D2-0008","D2-C02","advanced",
  ("Re-running evals on the fallback path is unnecessary if it uses the same model ID.", False,
   "Fallback paths should be evaluated; platform and feature differences can change behaviour.")],
 """Cross-platform fallback needs a parity check (features, authentication, limits) and its own evaluation before it carries traffic.""",
-"""Designing a platform fallback that actually works when used.""","""List the features a request uses and confirm each on the fallback target before relying on it.""",[GCPA, REF], multi=2, ts=True))
+"""Designing a platform fallback that actually works when used.""","""List the features a request uses and confirm each on the fallback target before relying on it.""",[GCPA, REF], multi=2, ts="2026-12-08"))
 
 # ---------------- C03 throughput
 QS.append(Q("Q-D2-0009","D2-C03","intermediate",
@@ -241,7 +241,7 @@ QS.append(Q("Q-D2-0016","D2-C05","foundation",
  ("Use the `mcp-client-2025-04-04` beta header, which enables STDIO transport.", False,
   "That header is deprecated, and no header enables STDIO over the API.")],
 """The Messages API MCP connector connects to remote MCP servers over HTTPS (Streamable HTTP or SSE) and supports tool calls only.""",
-"""Choosing how to expose an MCP server to an API integration.""","""API MCP connector: HTTPS only, tools only, no STDIO.""",[MCPC], ts=True))
+"""Choosing how to expose an MCP server to an API integration.""","""API MCP connector: HTTPS only, tools only, no STDIO.""",[MCPC], ts="2026-12-08"))
 
 QS.append(Q("Q-D2-0017","D2-C05","intermediate",
 """An agent connected to a workspace-chat MCP server was only meant to search past conversations. During testing it posted a message to a public channel.""",
@@ -298,7 +298,7 @@ QS.append(Q("Q-D2-0020","D2-C06","intermediate",
  ("Pin the SDK to an older version that strips thinking blocks from responses.", False,
   "Older SDKs do not strip thinking blocks; the response format comes from the API.")],
 """Model migrations can change response structure. Read blocks by `type`, and pass thinking blocks back unmodified in multi-turn calls.""",
-"""Making client code robust to model changes.""","""After an upgrade, never assume `content[0]` is text.""",[MIG], ts=True))
+"""Making client code robust to model changes.""","""After an upgrade, never assume `content[0]` is text.""",[MIG], ts="2026-12-08"))
 
 QS.append(Q("Q-D2-0021","D2-C06","advanced",
 """A fintech team is migrating a credit-memo generator to a new model. The new model passes their quality evals. Finance wants to know whether anything else must be checked before switching all traffic.""",
@@ -342,7 +342,7 @@ QS.append(Q("Q-D2-0023","D2-C06","intermediate",
  ("The SDK version is too old; upgrading it will translate the parameters automatically.", False,
   "The API rejects the parameters for this model; the SDK does not translate them away.")],
 """Some model migrations remove parameters. Treat them as breaking API changes: fix and test the code before routing traffic.""",
-"""Separating breaking API changes from behaviour changes in a migration.""","""400s after upgrade on prefill/temperature/forced tool → removed parameters.""",[MIG], ts=True))
+"""Separating breaking API changes from behaviour changes in a migration.""","""400s after upgrade on prefill/temperature/forced tool → removed parameters.""",[MIG], ts="2026-12-08"))
 
 # ---------------- C07 retrieval
 QS.append(Q("Q-D2-0024","D2-C07","intermediate",
