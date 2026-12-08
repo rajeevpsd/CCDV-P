@@ -3,34 +3,112 @@
   "$id": "https://ccdvp.local/schemas/decision-lab.schema.json",
   "title": "Developer Decision Lab exercises",
   "type": "object",
-  "required": ["exercises"],
+  "required": [
+    "exercises"
+  ],
   "additionalProperties": false,
   "properties": {
     "exercises": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "domainIds", "scenario", "requirements", "constraints", "recommended", "alternatives", "changedRequirement", "revisedRecommendation", "whyItChanged", "sourceIds"],
+        "required": [
+          "id",
+          "domainIds",
+          "scenario",
+          "requirements",
+          "constraints",
+          "recommended",
+          "alternatives",
+          "changedRequirement",
+          "revisedRecommendation",
+          "whyItChanged",
+          "sourceIds"
+        ],
         "additionalProperties": false,
         "properties": {
-          "id": { "$ref": "common.schema.json#/$defs/decisionLabId" },
-          "domainIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/domainId" } },
-          "focus": { "type": "array", "items": { "enum": ["security", "reliability", "performance", "maintainability", "cost", "operational-complexity"] } },
-          "scenario": { "type": "string" },
-          "requirements": { "type": "array", "items": { "type": "string" } },
-          "constraints": { "type": "array", "items": { "type": "string" } },
-          "recommended": { "type": "string" },
-          "alternatives": {
-            "type": "array", "minItems": 1,
+          "id": {
+            "$ref": "common.schema.json#/$defs/decisionLabId"
+          },
+          "domainIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
             "items": {
-              "type": "object", "required": ["approach", "tradeOff"], "additionalProperties": false,
-              "properties": { "approach": { "type": "string" }, "tradeOff": { "type": "string" } }
+              "$ref": "common.schema.json#/$defs/domainId"
             }
           },
-          "changedRequirement": { "type": "string" },
-          "revisedRecommendation": { "type": "string" },
-          "whyItChanged": { "type": "string" },
-          "sourceIds": { "$ref": "common.schema.json#/$defs/sourceRefList" }
+          "focus": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "security",
+                "reliability",
+                "performance",
+                "maintainability",
+                "cost",
+                "operational-complexity"
+              ]
+            }
+          },
+          "scenario": {
+            "type": "string"
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recommended": {
+            "type": "string"
+          },
+          "alternatives": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "approach",
+                "tradeOff"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "approach": {
+                  "type": "string"
+                },
+                "tradeOff": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "changedRequirement": {
+            "type": "string"
+          },
+          "revisedRecommendation": {
+            "type": "string"
+          },
+          "whyItChanged": {
+            "type": "string"
+          },
+          "sourceIds": {
+            "$ref": "common.schema.json#/$defs/sourceRefList"
+          },
+          "relatedChapterIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^D[1-8]-C[0-9]{2}$"
+            },
+            "description": "Lesson chapters whose decision framework this exercise applies."
+          }
         }
       }
     }

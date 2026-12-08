@@ -54,6 +54,9 @@ All of these are deterministic and run in the browser. Nothing is sent anywhere.
 - **Progress**: domain table with trend, accuracy by activity, 14-day revision history, mock history, JSON export, import (merge or replace, validated against `content/schemas/progress-export.schema.json`) and reset with typed confirmation.
 - **Ask AI Tutor** (`src/lib/tutor.ts`): copies a context prompt (domain, chapter or question, your answer, the request) for your own Claude.ai Project and can open its saved link. Only `https://claude.ai/` links are accepted. During an exam-condition mock the button is not shown, and the correct answer is only included after you have seen it.
 
+- **Study plan** (`src/lib/plans.ts`): 14-day intensive and 30-day standard schedules. Chapters follow the recommended learning order and are spread over the learning days by lesson length; review days, a coach-mode mock, remediation days, timed mocks, rapid revision and a final day follow by rule. Every day says why it is there. Also: a personalised remediation list (weight × gap, low-evidence domains listed separately), a rapid-revision guide (each chapter's must-remember facts and exam decision signals, weakest domains first, printable) and a last-24-hours checklist.
+- **Developer Decision Lab** (`content/data/decision-lab.json`, built by `content/tools/decision-lab/build.py`): 16 scenarios, at least 2 per domain. Each has requirements, constraints, a recommendation with alternatives and trade-offs, a changed requirement, the revised recommendation and why it changed, the lesson it applies and its sources.
+
 ## Status
 
 | Phase | Status |
@@ -64,5 +67,6 @@ All of these are deterministic and run in the browser. Nothing is sent anywhere.
 | 4 Question bank | Done, approved |
 | 5 App foundation | Done, deployed |
 | 6 Core features (Home, Learn reader, Practice, Mock exam, Glossary) | Done, deployed |
-| 7 Podcast mode, Study Coach, adaptive practice, Focus, Progress, tutor handoff | This release |
+| 7 Podcast mode, Study Coach, adaptive practice, Focus, Progress, tutor handoff | Done, deployed |
+| 7b Study plans and Developer Decision Lab | This release |
 | 8 Testing and deployment hardening | Planned |

@@ -2,6 +2,7 @@
 // Import is validated field by field; nothing invalid is written, and unknown IDs are reported.
 import type { DomainId } from '../types/content'
 import type { AnswerMode, AnswerRecord, BookmarkRecord, ChapterRecord, MockAttempt } from './db.ts'
+import { isSavedPlan, type SavedPlan } from './plans.ts'
 
 export const FORMAT = 'ccdvp-progress-v1'
 
@@ -23,7 +24,7 @@ export interface ProgressExport {
   bookmarks?: string[]
   mockAttempts?: MockAttempt[]
   focusReports?: FocusReport[]
-  settings?: { examDate?: string; tutorProjectUrl?: string }
+  settings?: { examDate?: string; tutorProjectUrl?: string; studyPlan?: SavedPlan; labDone?: string[]; last24Checked?: string[] }
 }
 
 export interface ImportResult {
@@ -36,18 +37,21 @@ export interface KnownIds {
   questions: Map<string, { domainId: string; chapterId: string }>
   chapters: Set<string>
 }
-
 const MODES: AnswerMode[] = ['practice', 'mock-exam', 'mock-coach', 'diagnostic']
 const OPTION = /^[A-F]$/
 const DOMAIN = /^D[1-8]$/
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isDateTime = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v)) && /^\d{4}-\d{2}-\d{2}T/.test(v)
+const isIdList = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 500 && v.every((x) => typeof x === 'string' && /^[A-Za-z0-9-]{1,40}$/.test(x))
 export const isIsoDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
 
 export function buildExport(s: { answers: AnswerRecord[]; chapters: Record<string, ChapterRecord>; bookmarks: Set<string>; mocks: MockAttempt[]; settings: Record<string, unknown> }): ProgressExport {
   const settings: ProgressExport['settings'] = {}
   if (typeof s.settings.examDate === 'string') settings.examDate = s.settings.examDate
   if (typeof s.settings.tutorProjectUrl === 'string') settings.tutorProjectUrl = s.settings.tutorProjectUrl
+  if (isSavedPlan(s.settings.studyPlan)) settings.studyPlan = s.settings.studyPlan
+  if (isIdList(s.settings.labDone)) settings.labDone = s.settings.labDone
+  if (isIdList(s.settings.last24Checked)) settings.last24Checked = s.settings.last24Checked
   return {
     format: FORMAT,
     exportedAt: new Date().toISOString(),
@@ -168,6 +172,9 @@ export function validateImport(raw: unknown, known: KnownIds): ImportResult {
   const settings: ProgressExport['settings'] = {}
   if (isObj(raw.settings)) {
     if (raw.settings.examDate !== undefined) isIsoDate(raw.settings.examDate) ? (settings.examDate = raw.settings.examDate as string) : errors.push('settings.examDate: use a date like 2026-12-20')
+    if (raw.settings.studyPlan !== undefined) isSavedPlan(raw.settings.studyPlan) ? (settings.studyPlan = raw.settings.studyPlan) : errors.push('settings.studyPlan: needs length 14 or 30, a startDate like 2026-12-20, and a list of done day numbers')
+    if (raw.settings.labDone !== undefined) isIdList(raw.settings.labDone) ? (settings.labDone = raw.settings.labDone) : errors.push('settings.labDone: must be a list of exercise IDs')
+    if (raw.settings.last24Checked !== undefined) isIdList(raw.settings.last24Checked) ? (settings.last24Checked = raw.settings.last24Checked) : errors.push('settings.last24Checked: must be a list of checklist item IDs')
     if (raw.settings.tutorProjectUrl !== undefined) isTutorUrl(raw.settings.tutorProjectUrl) ? (settings.tutorProjectUrl = raw.settings.tutorProjectUrl as string) : errors.push('settings.tutorProjectUrl: must be an https://claude.ai/ link')
   }
 

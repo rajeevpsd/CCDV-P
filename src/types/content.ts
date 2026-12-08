@@ -102,7 +102,7 @@ export interface Question {
 }
 
 /** Light index entries, generated at build time (see vite.config.ts). */
-export type ChapterMeta = Pick<Chapter, 'id' | 'domainId' | 'order' | 'title'>
+export type ChapterMeta = Pick<Chapter, 'id' | 'domainId' | 'order' | 'title'> & { words?: number }
 export type QuestionMeta = Pick<Question, 'id' | 'domainId' | 'chapterId' | 'difficulty' | 'type' | 'mockEligible'>
 
 export interface GlossaryTerm {

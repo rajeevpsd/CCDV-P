@@ -232,6 +232,9 @@ def main():
                 err(f"{t['id']}: related term {rid} does not exist")
     for x in data.get("decision-lab.json", {}).get("exercises", []):
         check_refs(x["id"], x["sourceIds"])
+        for cid in x.get("relatedChapterIds", []):
+            if cid not in chapters:
+                err(f"{x['id']}: related chapter {cid} does not exist")
 
     # ---- report
     labels = {}

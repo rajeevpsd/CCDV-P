@@ -240,6 +240,46 @@
         },
         "tutorProjectUrl": {
           "type": "string"
+        },
+        "studyPlan": {
+          "type": "object",
+          "required": [
+            "length",
+            "startDate",
+            "done"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "length": {
+              "enum": [
+                14,
+                30
+              ]
+            },
+            "startDate": {
+              "$ref": "common.schema.json#/$defs/isoDate"
+            },
+            "done": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              }
+            }
+          }
+        },
+        "labDone": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/decisionLabId"
+          }
+        },
+        "last24Checked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
