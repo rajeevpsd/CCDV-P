@@ -24,6 +24,7 @@ export default function Progress() {
   const p = useProgress()
   const fileRef = useRef<HTMLInputElement>(null)
   const [imported, setImported] = useState<ImportResult | null>(null)
+  const [importing, setImporting] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
   const [resetText, setResetText] = useState('')
@@ -65,8 +66,13 @@ export default function Progress() {
   }
 
   const doImport = async (mode: 'merge' | 'replace') => {
-    if (!imported?.data) return
-    await p.importData(imported.data, mode)
+    if (!imported?.data || importing) return
+    setImporting(true)
+    try {
+      await p.importData(imported.data, mode)
+    } finally {
+      setImporting(false)
+    }
     setNotice(`Imported ${imported.data.attempts.length} answers, ${imported.data.chapterProgress?.length ?? 0} chapter records, ${imported.data.mockAttempts?.length ?? 0} mock attempts (${mode === 'merge' ? 'merged with' : 'replacing'} your existing data).`)
     setImported(null)
     if (fileRef.current) fileRef.current.value = ''
@@ -207,8 +213,8 @@ export default function Progress() {
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Progress stays in this browser. Export a JSON file to back it up or to continue on another computer, then import it there.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => downloadJson(`ccdvp-progress-${localDay(new Date().toISOString())}.json`, buildExport(p))} disabled={!p.ready}>Export progress (JSON)</Button>
-            <Button variant="secondary" onClick={() => fileRef.current?.click()} disabled={!p.ready}>Import progress…</Button>
-            <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Choose a progress file to import" onChange={(e) => void onFile(e.target.files?.[0])} />
+            <Button variant="secondary" onClick={() => fileRef.current?.click()} disabled={!p.ready || importing}>Import progress…</Button>
+            <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" aria-label="Choose a progress file to import" disabled={importing} onChange={(e) => void onFile(e.target.files?.[0])} />
             <Button variant="ghost" className="text-rose-600 dark:text-rose-400" onClick={() => setResetOpen(true)} disabled={!p.ready}>Reset all progress</Button>
           </div>
           {fileError && <p role="alert" className="mt-3 text-sm text-rose-700 dark:text-rose-300">{fileError}</p>}
@@ -222,8 +228,8 @@ export default function Progress() {
                   </p>
                   {imported.warnings.length > 0 && <details className="mt-2"><summary className="cursor-pointer text-amber-700 dark:text-amber-300">{imported.warnings.length} item(s) will be skipped</summary><ul className="mt-1 list-disc pl-5 text-xs">{imported.warnings.slice(0, 20).map((w) => <li key={w}>{w}</li>)}</ul></details>}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button size="sm" onClick={() => void doImport('merge')}>Merge with my data</Button>
-                    <Button size="sm" variant="secondary" onClick={() => void doImport('replace')}>Replace my data</Button>
+                    <Button size="sm" onClick={() => void doImport('merge')} disabled={importing}>Merge with my data</Button>
+                    <Button size="sm" variant="secondary" onClick={() => void doImport('replace')} disabled={importing}>Replace my data</Button>
                     <Button size="sm" variant="ghost" onClick={() => setImported(null)}>Cancel</Button>
                   </div>
                 </>

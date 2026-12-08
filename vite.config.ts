@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { createHash } from 'node:crypto'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -43,8 +44,41 @@ function contentIndex(): Plugin {
   }
 }
 
+// Content Security Policy for the production build only (the dev server injects inline
+// scripts). The app loads nothing from other origins and calls no external APIs.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ')
+
+function securityHeaders(): Plugin {
+  return {
+    name: 'ccdvp-csp',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        // Allow the small inline theme script by its hash, so no 'unsafe-inline' is needed for scripts.
+        const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
+        const csp = CSP.replace("script-src 'self'", ["script-src 'self'", ...hashes].join(' '))
+        return html.replace(
+          '<head>',
+          `<head>\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />\n    <meta name="referrer" content="no-referrer" />`,
+        )
+      },
+    },
+  }
+}
+
 export default defineConfig({
   base: '/CCDV-P/',
-  plugins: [contentIndex(), react(), tailwindcss()],
+  plugins: [contentIndex(), securityHeaders(), react(), tailwindcss()],
   test: { include: ['src/**/*.test.ts', 'src/**/*.test.tsx'] },
 })
