@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ccdvp.local/schemas/progress-export.schema.json",
+  "title": "Learner progress export / import (also the Focus import format)",
+  "description": "Stored in IndexedDB; exported and imported as JSON. Official score reports give percent-correct by domain only, so officialScoreReport is domain-level.",
+  "type": "object",
+  "required": ["format", "exportedAt", "attempts"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "ccdvp-progress-v1" },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["questionId", "domainId", "answeredAt", "selectedOptionIds", "correct", "mode"],
+        "additionalProperties": false,
+        "properties": {
+          "questionId": { "$ref": "common.schema.json#/$defs/questionId" },
+          "domainId": { "$ref": "common.schema.json#/$defs/domainId" },
+          "answeredAt": { "type": "string", "format": "date-time" },
+          "selectedOptionIds": { "type": "array", "items": { "enum": ["A", "B", "C", "D", "E", "F"] } },
+          "correct": { "type": "boolean" },
+          "mode": { "enum": ["practice", "mock-exam", "mock-coach", "diagnostic"] },
+          "mockAttemptId": { "type": "string" }
+        }
+      }
+    },
+    "chapterProgress": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["chapterId", "completedAt"],
+        "additionalProperties": false,
+        "properties": {
+          "chapterId": { "$ref": "common.schema.json#/$defs/chapterId" },
+          "completedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "bookmarks": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/questionId" } },
+    "officialScoreReport": {
+      "description": "Optional, entered by the learner from a real score report. Never fabricated.",
+      "type": "object",
+      "required": ["takenOn", "scaledScore", "domainPercentCorrect"],
+      "additionalProperties": false,
+      "properties": {
+        "takenOn": { "$ref": "common.schema.json#/$defs/isoDate" },
+        "scaledScore": { "type": "integer", "minimum": 100, "maximum": 1000 },
+        "domainPercentCorrect": {
+          "type": "object",
+          "propertyNames": { "pattern": "^D[1-8]$" },
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 100 }
+        }
+      }
+    }
+  }
+}

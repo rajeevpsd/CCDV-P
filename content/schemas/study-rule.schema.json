@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ccdvp.local/schemas/study-rule.schema.json",
+  "title": "Study Coach rules",
+  "description": "Deterministic, explainable recommendation rules. Every rule must produce a human-readable reason. Not AI-generated.",
+  "type": "object",
+  "required": ["readinessThresholds", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "readinessThresholds": {
+      "type": "object",
+      "required": ["ready", "review", "minimumAttemptsForEstimate", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "ready": { "type": "number" },
+        "review": { "type": "number" },
+        "minimumAttemptsForEstimate": { "type": "integer", "minimum": 1 },
+        "note": { "type": "string" }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "trigger", "target", "reasonTemplate"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/ruleId" },
+          "trigger": { "type": "string" },
+          "target": { "enum": ["diagnostic", "chapter", "practice-set", "review-incorrect", "mock-exam"] },
+          "reasonTemplate": { "type": "string" }
+        }
+      }
+    }
+  }
+}

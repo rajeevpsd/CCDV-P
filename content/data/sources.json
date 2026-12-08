@@ -1,0 +1,2110 @@
+{
+  "sources": [
+    {
+      "id": "SRC-EG-p01",
+      "label": "EXAM GUIDE",
+      "document": "Claude_Certified_Developer-Professional_Exam_Guide.pdf",
+      "location": "p.1 title block; §1 About This Certification",
+      "domainIds": [
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D8"
+      ],
+      "topics": [
+        "Certification name, version 1.0, exam code"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-EG-p03",
+      "label": "EXAM GUIDE",
+      "document": "Claude_Certified_Developer-Professional_Exam_Guide.pdf",
+      "location": "p.3 §4 Exam Details at a Glance",
+      "domainIds": [
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D8"
+      ],
+      "topics": [
+        "Items, time, format, passing score, fee, validity"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-EG-p04",
+      "label": "EXAM GUIDE",
+      "document": "Claude_Certified_Developer-Professional_Exam_Guide.pdf",
+      "location": "p.4 §5 blueprint table and Domain 1",
+      "domainIds": [
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D8"
+      ],
+      "topics": [
+        "Domain weights; D1 topics"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-EG-p05",
+      "label": "EXAM GUIDE",
+      "document": "Claude_Certified_Developer-Professional_Exam_Guide.pdf",
+      "location": "p.5 Domain 1 (cont.) and Domain 2",
+      "domainIds": [
+        "D1",
+        "D2"
+      ],
+      "topics": [
+        "D1 context and memory; D2 topics"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-EG-p06",
+      "label": "EXAM GUIDE",
+      "document": "Claude_Certified_Developer-Professional_Exam_Guide.pdf",
+      "location": "p.6 Domains 3, 4, 5",
+      "domainIds": [
+        "D3",
+        "D4",
+        "D5"
+      ],
+      "topics": [
+        "D3, D4, D5 topics"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-EG-p07",
+      "label": "EXAM GUIDE",
+      "document": "Claude_Certified_Developer-Professional_Exam_Guide.pdf",
+      "location": "p.7 Domains 5 (cont.), 6, 7",
+      "domainIds": [
+        "D5",
+        "D6",
+        "D7"
+      ],
+      "topics": [
+        "D5 judge and online; D6; D7 guardrails and threats"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-EG-p08",
+      "label": "EXAM GUIDE",
+      "document": "Claude_Certified_Developer-Professional_Exam_Guide.pdf",
+      "location": "p.8 Domains 7 (cont.), 8; §6 How to Prepare",
+      "domainIds": [
+        "D7",
+        "D8"
+      ],
+      "topics": [
+        "D7 identity; D8 topics"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-EG-p11",
+      "label": "EXAM GUIDE",
+      "document": "Claude_Certified_Developer-Professional_Exam_Guide.pdf",
+      "location": "p.11-12 §8 How the Exam Is Scored",
+      "domainIds": [
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D8"
+      ],
+      "topics": [
+        "Scoring, unscored items, domain-level score report"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-web-search-answers-from-the-sites-you-trust",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"Web search: Answers from the sites you trust\"",
+      "domainIds": [
+        "D2"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-ci-cd-integration-and-deployment",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"CI/CD integration and deployment\"",
+      "domainIds": [
+        "D2",
+        "D7",
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-what-are-subagents",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"What are subagents?\"",
+      "domainIds": [
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-designing-effective-subagents",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"Designing effective subagents\"",
+      "domainIds": [
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-using-subagents-effectively",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"Using subagents effectively\"",
+      "domainIds": [
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-what-is-tool-use",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"What is tool use?\"",
+      "domainIds": [
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-what-are-managed-agents",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"What are managed agents?\"",
+      "domainIds": [
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-building-your-first-managed-agent",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"Building your first managed agent\"",
+      "domainIds": [
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-context-management",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"Context management\"",
+      "domainIds": [
+        "D1",
+        "D6"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-how-context-affects-claude-s-performance-and-cos",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"How context affects Claude's performance and cost\"",
+      "domainIds": [
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-sharing-skills",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"Sharing skills\"",
+      "domainIds": [
+        "D1",
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-validating-skills-for-plugins",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"Validating skills for plugins\"",
+      "domainIds": [
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-skills-as-institutional-knowledge",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"Skills as institutional knowledge\"",
+      "domainIds": [
+        "D1",
+        "D7",
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T12-plugins",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_1_2.docx",
+      "location": "Lesson heading: \"Plugins\"",
+      "domainIds": [
+        "D1",
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T34-visibility-what-you-can-measure",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_3_4.docx",
+      "location": "Lesson heading: \"Visibility: what you can measure\"",
+      "domainIds": [
+        "D3"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08",
+      "notes": "Claude Enterprise admin visibility, not application observability (G5)."
+    },
+    {
+      "id": "SRC-T34-closing-the-loop-on-metrics",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_3_4.docx",
+      "location": "Lesson heading: \"Closing the loop on metrics\"",
+      "domainIds": [
+        "D3",
+        "D4"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T34-managing-spend",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_3_4.docx",
+      "location": "Lesson heading: \"Managing spend\"",
+      "domainIds": [
+        "D3",
+        "D6"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08",
+      "notes": "Claude Enterprise billing, not API cost architecture (G5)."
+    },
+    {
+      "id": "SRC-T34-continuous-evals-in-ci",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_3_4.docx",
+      "location": "Lesson heading: \"Continuous evals in CI\"",
+      "domainIds": [
+        "D5",
+        "D4"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T34-creating-tools-that-claude-picks",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_3_4.docx",
+      "location": "Lesson heading: \"Creating tools that Claude picks\"",
+      "domainIds": [
+        "D5"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-hooks-claude-code-101",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Hooks (Claude Code 101)\"",
+      "domainIds": [
+        "D7"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08",
+      "notes": "Opens with a stray paragraph copied from the Visibility lesson (editing defect)."
+    },
+    {
+      "id": "SRC-T56-hooks",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Hooks\"",
+      "domainIds": [
+        "D7"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-hooks-as-approval-gates",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Hooks as approval gates\"",
+      "domainIds": [
+        "D7",
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-permission-modes",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Permission modes\"",
+      "domainIds": [
+        "D7"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-trust-it-verifying-unsupervised-runs",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Trust it: Verifying unsupervised runs\"",
+      "domainIds": [
+        "D7"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-mcp",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"MCP\"",
+      "domainIds": [
+        "D7",
+        "D2"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-connectors",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Connectors\"",
+      "domainIds": [
+        "D7",
+        "D2"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-claude-tag-admin-guide",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Claude Tag admin guide\"",
+      "domainIds": [
+        "D7",
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-how-is-a-multiplayer-agent-different-from-tradit",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"How is a multiplayer agent different from traditional AI tools?\"",
+      "domainIds": [
+        "D7"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Triage on-call alerts and diagnose incidents\"",
+      "domainIds": [
+        "D4",
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-triage-escalations-automatically-and-alert-a-per",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Triage escalations automatically and alert a person only for a P1\"",
+      "domainIds": [
+        "D4"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-draft-the-incident-postmortem",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Draft the incident postmortem\"",
+      "domainIds": [
+        "D4"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T56-support-incident-postmortem",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_5_6.docx",
+      "location": "Lesson heading: \"Support incident postmortem\"",
+      "domainIds": [
+        "D4"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-parallel-sessions-and-subagents",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Parallel sessions and subagents\"",
+      "domainIds": [
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-give-claude-a-feedback-loop",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Give Claude a feedback loop\"",
+      "domainIds": [
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-ai-in-the-pr-review-loop",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"AI in the PR review loop\"",
+      "domainIds": [
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-github-actions-and-code-review",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"GitHub Actions and Code Review\"",
+      "domainIds": [
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-scheduled-tasks-and-headless",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Scheduled tasks and headless\"",
+      "domainIds": [
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-steering-long-sessions",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Steering long sessions\"",
+      "domainIds": [
+        "D8",
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-governing-customizations",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Governing customizations\"",
+      "domainIds": [
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-put-recurring-work-on-a-schedule",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Put recurring work on a schedule\"",
+      "domainIds": [
+        "D8"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-choosing-the-right-model",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Choosing the right model\"",
+      "domainIds": [
+        "D6"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08",
+      "notes": "Uses previous-generation model IDs (G1)."
+    },
+    {
+      "id": "SRC-T78-choosing-the-right-effort-level-in-claude-code",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Choosing the right effort level in Claude Code\"",
+      "domainIds": [
+        "D6"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-what-is-thinking",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"What is thinking?\"",
+      "domainIds": [
+        "D6"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08",
+      "notes": "States effort default 'high' on Opus 5; current defaults are per model (G2)."
+    },
+    {
+      "id": "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Cut the cost of tool-heavy workflows\"",
+      "domainIds": [
+        "D6",
+        "D1"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08",
+      "notes": "Starts with stray text 'sdf'. Caching numbers are out of date: see Phase 2 verification G7."
+    },
+    {
+      "id": "SRC-T78-parallel-tool-calling-cut-the-latency",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Parallel tool calling: Cut the latency\"",
+      "domainIds": [
+        "D6"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-T78-streaming-tool-calls-no-more-frozen-spinners",
+      "label": "LEARNING MODULE",
+      "document": "CCDP_Tutorials_Domain_7_8.docx",
+      "location": "Lesson heading: \"Streaming tool calls: No more frozen spinners\"",
+      "domainIds": [
+        "D6"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-api-errors",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude API errors",
+      "location": "platform.claude.com/docs/en/api/errors",
+      "url": "https://platform.claude.com/docs/en/api/errors",
+      "domainIds": [
+        "D2",
+        "D4"
+      ],
+      "topics": [
+        "HTTP error classes; 429 vs 529; SDK retry defaults (2 retries, 0.5-8s backoff); x-should-retry; retry-after; request-id"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-rate-limits",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Rate limits",
+      "location": "platform.claude.com/docs/en/api/rate-limits",
+      "url": "https://platform.claude.com/docs/en/api/rate-limits",
+      "domainIds": [
+        "D2",
+        "D6"
+      ],
+      "topics": [
+        "RPM/ITPM/OTPM, token bucket, rate-limit headers, cache-aware ITPM, workspace limits, Priority Tier headers"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-stop-reasons",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Stop reasons and fallback",
+      "location": "platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+      "domainIds": [
+        "D2",
+        "D4"
+      ],
+      "topics": [
+        "end_turn, max_tokens, stop_sequence, tool_use, pause_turn, refusal (HTTP 200), model_context_window_exceeded; retry refusal on fallback model"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-refusals-fallback",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Refusals and fallback",
+      "location": "platform.claude.com/docs/en/build-with-claude/refusals-and-fallback",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback",
+      "domainIds": [
+        "D2",
+        "D7"
+      ],
+      "topics": [
+        "Server-side and client-side model fallback for refusals"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-streaming-refusals",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Handle streaming refusals",
+      "location": "platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/handle-streaming-refusals",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/handle-streaming-refusals",
+      "domainIds": [
+        "D7",
+        "D4"
+      ],
+      "topics": [
+        "Refusal handling in streams"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-context-windows",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Context windows",
+      "location": "platform.claude.com/docs/en/build-with-claude/context-windows",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/context-windows",
+      "domainIds": [
+        "D1",
+        "D2"
+      ],
+      "topics": [
+        "Context window limits and behaviour"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-batch-processing",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Batch processing",
+      "location": "platform.claude.com/docs/en/build-with-claude/batch-processing",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+      "domainIds": [
+        "D2",
+        "D6"
+      ],
+      "topics": [
+        "Message Batches API: async, discounted high-volume processing"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-batches-api",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Batches - Claude API Reference",
+      "location": "platform.claude.com/docs/en/api/messages/batches",
+      "url": "https://platform.claude.com/docs/en/api/messages/batches",
+      "domainIds": [
+        "D2"
+      ],
+      "topics": [
+        "Batch API endpoints"
+      ],
+      "status": "located",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-citations",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Citations",
+      "location": "platform.claude.com/docs/en/build-with-claude/citations",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/citations",
+      "domainIds": [
+        "D2"
+      ],
+      "topics": [
+        "Source citation for grounded answers"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-search-results",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Search results",
+      "location": "platform.claude.com/docs/en/build-with-claude/search-results",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/search-results",
+      "domainIds": [
+        "D2"
+      ],
+      "topics": [
+        "Search result content blocks for RAG with citations"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-web-search-tool",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Web search tool",
+      "location": "platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool",
+      "domainIds": [
+        "D2"
+      ],
+      "topics": [
+        "Server tool; allowed domains; citations"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-contextual-retrieval",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Contextual retrieval in AI systems (Anthropic engineering)",
+      "location": "www.anthropic.com/engineering/contextual-retrieval",
+      "url": "https://www.anthropic.com/engineering/contextual-retrieval",
+      "domainIds": [
+        "D2",
+        "D5"
+      ],
+      "topics": [
+        "Contextual embeddings, BM25 hybrid, reranking"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-rag-cookbook",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Retrieval augmented generation (Claude Cookbook)",
+      "location": "platform.claude.com/cookbook/capabilities-retrieval-augmented-generation-guide",
+      "url": "https://platform.claude.com/cookbook/capabilities-retrieval-augmented-generation-guide",
+      "domainIds": [
+        "D2",
+        "D5"
+      ],
+      "topics": [
+        "RAG pipeline and retrieval evaluation"
+      ],
+      "status": "located",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-models-overview",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Models overview",
+      "location": "platform.claude.com/docs/en/models/overview",
+      "url": "https://platform.claude.com/docs/en/models/overview",
+      "domainIds": [
+        "D2",
+        "D6"
+      ],
+      "topics": [
+        "Current models Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 and IDs; default effort per model"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-opus-5-5-migration",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Opus 5.5 migration guide",
+      "location": "platform.claude.com/docs/en/models/opus-5-5/migration-guide",
+      "url": "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide",
+      "domainIds": [
+        "D2"
+      ],
+      "topics": [
+        "Model version migration"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-gcp-anthropic-managed",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Models on Google Cloud (Anthropic managed)",
+      "location": "platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed",
+      "domainIds": [
+        "D2"
+      ],
+      "topics": [
+        "Platform naming and feature parity vs first-party API"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-gcp-google-managed",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Models on Google Cloud (Google managed)",
+      "location": "platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed",
+      "domainIds": [
+        "D2"
+      ],
+      "topics": [
+        "Google-managed offering (AnthropicVertex client)"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-mcp-connector",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "MCP connector",
+      "location": "platform.claude.com/docs/en/agents-and-tools/mcp-connector",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector",
+      "domainIds": [
+        "D2",
+        "D7"
+      ],
+      "topics": [
+        "mcp_toolset, beta header mcp-client-2025-11-20"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-tool-reference",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Tool reference",
+      "location": "platform.claude.com/docs/en/agents-and-tools/tool-use/tool-reference",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-reference",
+      "domainIds": [
+        "D1",
+        "D2",
+        "D6"
+      ],
+      "topics": [
+        "Current server tool version strings"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-otel-claude-code",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Monitoring (Claude Code)",
+      "location": "code.claude.com/docs/en/monitoring-usage",
+      "url": "https://code.claude.com/docs/en/monitoring-usage",
+      "domainIds": [
+        "D3",
+        "D8"
+      ],
+      "topics": [
+        "OpenTelemetry metrics and events for Claude Code"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-otel-agent-sdk",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Observability with OpenTelemetry (Agent SDK)",
+      "location": "code.claude.com/docs/en/agent-sdk/observability",
+      "url": "https://code.claude.com/docs/en/agent-sdk/observability",
+      "domainIds": [
+        "D3"
+      ],
+      "topics": [
+        "Tracing agent loops"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-otel-api",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Set up OpenTelemetry with the Claude API",
+      "location": "platform.claude.com/docs/en/manage-claude/opentelemetry/api",
+      "url": "https://platform.claude.com/docs/en/manage-claude/opentelemetry/api",
+      "domainIds": [
+        "D3"
+      ],
+      "topics": [
+        "API-level telemetry"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-otel-sdk",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Set up OpenTelemetry with the Anthropic SDK",
+      "location": "platform.claude.com/docs/en/manage-claude/opentelemetry/sdk",
+      "url": "https://platform.claude.com/docs/en/manage-claude/opentelemetry/sdk",
+      "domainIds": [
+        "D3"
+      ],
+      "topics": [
+        "SDK instrumentation"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-managed-agents-observability",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Inspect sessions and track usage (Managed Agents)",
+      "location": "platform.claude.com/docs/en/managed-agents/session-observability",
+      "url": "https://platform.claude.com/docs/en/managed-agents/session-observability",
+      "domainIds": [
+        "D3",
+        "D1"
+      ],
+      "topics": [
+        "Session inspection and usage tracking"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-troubleshooting-tool-use",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Troubleshooting tool use",
+      "location": "platform.claude.com/docs/en/agents-and-tools/tool-use/troubleshooting-tool-use",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/troubleshooting-tool-use",
+      "domainIds": [
+        "D4"
+      ],
+      "topics": [
+        "Diagnosing tool-call failures"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-develop-tests",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Define success criteria and build evaluations",
+      "location": "platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+      "domainIds": [
+        "D5"
+      ],
+      "topics": [
+        "Success criteria, test cases, code/human/LLM grading"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-demystifying-evals",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Demystifying evals for AI agents (Anthropic)",
+      "location": "www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+      "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+      "domainIds": [
+        "D5",
+        "D4"
+      ],
+      "topics": [
+        "Agent eval design, graders"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-mitigate-jailbreaks",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Mitigate jailbreaks and prompt injections",
+      "location": "platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "Direct and indirect injection defenses; untrusted content in tool_result; injection screening; least privilege; red-teaming"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-wif",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Workload Identity Federation",
+      "location": "platform.claude.com/docs/en/manage-claude/workload-identity-federation",
+      "url": "https://platform.claude.com/docs/en/manage-claude/workload-identity-federation",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "Replacing static API keys with federated identity"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-authentication",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Authentication",
+      "location": "platform.claude.com/docs/en/manage-claude/authentication",
+      "url": "https://platform.claude.com/docs/en/manage-claude/authentication",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "API authentication options"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-prompt-caching",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Prompt caching",
+      "location": "platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "domainIds": [
+        "D6",
+        "D1"
+      ],
+      "topics": [
+        "Write 1.25x (5m) / 2x (1h); read 0.1x with per-model exceptions (0.05x Opus/Sonnet 5.5, 0.025x Fable 5.2); 512-token minimum on current models; automatic caching"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-context-editing",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Context editing",
+      "location": "platform.claude.com/docs/en/build-with-claude/context-editing",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/context-editing",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "clear_tool_uses_20250919, clear_thinking_20251015; beta context-management-2025-06-27; compact_20260112"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-tool-search",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Tool search tool",
+      "location": "platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "Keeping large tool catalogs out of context"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-manage-tool-context",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Manage tool context",
+      "location": "platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "Tool context management"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-mid-conversation-system",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Mid-conversation system messages and tool changes",
+      "location": "platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages",
+      "domainIds": [
+        "D1",
+        "D7"
+      ],
+      "topics": [
+        "Cache-safe instruction changes mid-conversation"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cost-and-intelligence",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Optimizing for cost and intelligence",
+      "location": "platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence",
+      "url": "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "Effort, caching and model choice compared on cost per task"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-code-review",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Code Review (Claude Code)",
+      "location": "code.claude.com/docs/en/code-review",
+      "url": "https://code.claude.com/docs/en/code-review",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "Find/Verify/Rank/Post pipeline",
+        "review levels Quick/Standard/Deep",
+        "doesn't approve or block by itself",
+        "REVIEW.md read from base branch",
+        "not available with ZDR/HIPAA/CMEK"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-scheduled-tasks",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Automate work with scheduled tasks",
+      "location": "code.claude.com/docs/en/routines",
+      "url": "https://code.claude.com/docs/en/routines",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "Cloud scheduled tasks (formerly routines), research preview; schedule/API/GitHub triggers; claude/ branches; hourly run limits"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-sub-agents",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Create custom subagents",
+      "location": "code.claude.com/docs/en/sub-agents",
+      "url": "https://code.claude.com/docs/en/sub-agents",
+      "domainIds": [
+        "D1",
+        "D8"
+      ],
+      "topics": [
+        "/agents wizard on v2.1.197 and earlier; later prints a reminder; files picked up within seconds"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-agent-sdk-subagents",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Subagents in the SDK",
+      "location": "code.claude.com/docs/en/agent-sdk/subagents",
+      "url": "https://code.claude.com/docs/en/agent-sdk/subagents",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "Programmatic subagents"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-STD-owasp-llm-2025",
+      "label": "EXTERNAL STANDARD",
+      "document": "OWASP Top 10 for LLM Applications (2025)",
+      "location": "genai.owasp.org/llm-top-10/",
+      "url": "https://genai.owasp.org/llm-top-10/",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "LLM01:2025 Prompt Injection ... LLM10:2025 Unbounded Consumption"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-STD-owasp-llm-2026",
+      "label": "EXTERNAL STANDARD",
+      "document": "OWASP Top 10 for LLM Applications 2026",
+      "location": "genai.owasp.org/top-10-for-llm-applications-2026/",
+      "url": "https://genai.owasp.org/top-10-for-llm-applications-2026/",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "LLM01:2026 Prompt Injection ... LLM10:2026 Improper Output Handling"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08",
+      "notes": "Page lists 10 entries but does not state release status; download links still point to the 2025 guide. Exam Guide does not name a version."
+    },
+    {
+      "id": "SRC-STD-nist-ai-600-1",
+      "label": "EXTERNAL STANDARD",
+      "document": "NIST AI 600-1: AI RMF Generative AI Profile (July 26, 2024)",
+      "location": "nist.gov/publications/...generative-artificial-intelligence",
+      "url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "12 GAI risks (Section 2)",
+        "Information Security",
+        "Value Chain and Component Integration"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-STD-nist-ai-rmf",
+      "label": "EXTERNAL STANDARD",
+      "document": "NIST AI Risk Management Framework",
+      "location": "nist.gov/itl/ai-risk-management-framework",
+      "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "Govern, Map, Measure, Manage",
+        "AI 600-1 released July 26, 2024"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-compaction",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Compaction overview",
+      "location": "platform.claude.com/docs/en/build-with-claude/compaction",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/compaction",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "On-demand vs threshold compaction",
+        "compact-2026-09-04 on-demand beta"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-compaction-threshold",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Compaction at a token threshold",
+      "location": "platform.claude.com/docs/en/build-with-claude/compaction-threshold",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/compaction-threshold",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "compact_20260112 parameters",
+        "150k default trigger, 50k minimum",
+        "Managed Agents compaction always on"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-memory-tool",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Memory tool",
+      "location": "platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool",
+      "domainIds": [
+        "D1",
+        "D7"
+      ],
+      "topics": [
+        "memory_20250818",
+        "client-side storage",
+        "path traversal protection",
+        "pairing with compaction"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-agent-sdk-sessions",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Work with sessions (Agent SDK)",
+      "location": "code.claude.com/docs/en/agent-sdk/sessions",
+      "url": "https://code.claude.com/docs/en/agent-sdk/sessions",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "continue, resume, fork",
+        "resume across hosts",
+        "sessions persist conversation not filesystem"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-checkpointing",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Checkpointing (Claude Code)",
+      "location": "code.claude.com/docs/en/checkpointing",
+      "url": "https://code.claude.com/docs/en/checkpointing",
+      "domainIds": [
+        "D1",
+        "D8"
+      ],
+      "topics": [
+        "/rewind menu",
+        "Bash and subagent edits not tracked"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-ma-multiagent",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Multiagent orchestration (Managed Agents)",
+      "location": "platform.claude.com/docs/en/managed-agents/multiagent-orchestration",
+      "url": "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "subagents, dynamic workflows, advisor",
+        "session threads",
+        "one level of delegation",
+        "predefined vs inline agents, version pinning"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-ma-permission-policies",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Permission policies (Managed Agents)",
+      "location": "platform.claude.com/docs/en/managed-agents/permission-policies",
+      "url": "https://platform.claude.com/docs/en/managed-agents/permission-policies",
+      "domainIds": [
+        "D1",
+        "D7"
+      ],
+      "topics": [
+        "always_allow, always_ask, auto",
+        "toolset defaults",
+        "running sessions keep their config"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-ma-events",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Session event stream (Managed Agents)",
+      "location": "platform.claude.com/docs/en/managed-agents/events-and-streaming",
+      "url": "https://platform.claude.com/docs/en/managed-agents/events-and-streaming",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "requires_action stop reason",
+        "reconnect without missing events"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-building-effective-agents",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Building effective agents (Anthropic Engineering, Dec 2024)",
+      "location": "www.anthropic.com/engineering/building-effective-agents",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "workflows vs agents",
+        "prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer",
+        "start with the simplest solution"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-multi-agent-when-how",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Building multi-agent systems: when and how to use them (Claude blog)",
+      "location": "claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them",
+      "url": "https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them",
+      "domainIds": [
+        "D1"
+      ],
+      "topics": [
+        "context-centric decomposition",
+        "3-10x token overhead",
+        "telephone game",
+        "verification subagents"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-effective-context-engineering",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Effective context engineering for AI agents (Anthropic Engineering, Sep 2025)",
+      "location": "www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "domainIds": [
+        "D1",
+        "D2"
+      ],
+      "topics": [
+        "just-in-time retrieval vs pre-inference embedding retrieval",
+        "hybrid strategy"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-reduce-hallucinations",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Reduce hallucinations",
+      "location": "platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+      "domainIds": [
+        "D2",
+        "D5"
+      ],
+      "topics": [
+        "allow uncertainty",
+        "direct quotes",
+        "verify with citations",
+        "best-of-N"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-otel-overview",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "OpenTelemetry for the Claude API (overview)",
+      "location": "platform.claude.com/docs/en/manage-claude/opentelemetry",
+      "url": "https://platform.claude.com/docs/en/manage-claude/opentelemetry",
+      "domainIds": [
+        "D3"
+      ],
+      "topics": [
+        "SDK vs API tracing",
+        "content modes",
+        "ZDR and HIPAA behaviour",
+        "counting tokens from spans"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-agent-loop",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "How the agent loop works (Agent SDK)",
+      "location": "code.claude.com/docs/en/agent-sdk/agent-loop",
+      "url": "https://code.claude.com/docs/en/agent-sdk/agent-loop",
+      "domainIds": [
+        "D4",
+        "D1"
+      ],
+      "topics": [
+        "ResultMessage subtypes",
+        "max_turns and max_budget_usd",
+        "compact_boundary",
+        "stop_reason on results"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-postmortem-three-issues",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "A postmortem of three recent issues (Anthropic Engineering)",
+      "location": "anthropic.com/engineering/a-postmortem-of-three-recent-issues",
+      "url": "https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues",
+      "domainIds": [
+        "D4",
+        "D3"
+      ],
+      "topics": [
+        "intermittent quality degradation",
+        "overlapping bugs",
+        "sticky routing",
+        "evals that missed degradation",
+        "continuous production evals"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-multi-agent-research",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "How we built our multi-agent research system (Anthropic Engineering)",
+      "location": "anthropic.com/engineering/multi-agent-research-system",
+      "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+      "domainIds": [
+        "D4",
+        "D1"
+      ],
+      "topics": [
+        "errors compound",
+        "non-determinism",
+        "full production tracing",
+        "rainbow deployments",
+        "resume from checkpoint"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-stats-evals",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "A statistical approach to model evaluations (Anthropic Research)",
+      "location": "anthropic.com/research/statistical-approach-to-model-evals",
+      "url": "https://www.anthropic.com/research/statistical-approach-to-model-evals",
+      "domainIds": [
+        "D5"
+      ],
+      "topics": [
+        "standard error of the mean",
+        "clustered standard errors",
+        "resampling",
+        "paired differences",
+        "power analysis"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-pricing",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Pricing",
+      "location": "platform.claude.com/docs/en/about-claude/pricing",
+      "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "model prices",
+        "cache multipliers",
+        "batch 50%",
+        "fast mode",
+        "data residency 1.1x",
+        "Haiku 5.5 long-prompt pricing",
+        "tool-use system prompt tokens"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-effort",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Effort",
+      "location": "platform.claude.com/docs/en/build-with-claude/effort",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "effort levels",
+        "per-model defaults",
+        "effort sweep",
+        "max_tokens with thinking"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-reduce-latency",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Reducing latency",
+      "location": "platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "baseline latency",
+        "TTFT",
+        "model choice",
+        "prompt and output length",
+        "streaming"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-usage-cost-api",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Usage and Cost API",
+      "location": "platform.claude.com/docs/en/build-with-claude/usage-cost-api",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/usage-cost-api",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "usage report grouping",
+        "cost report",
+        "Admin API",
+        "time buckets"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cache-diagnostics",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Cache diagnostics",
+      "location": "platform.claude.com/docs/en/build-with-claude/cache-diagnostics",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "previous_message_id",
+        "cache_miss_reason types",
+        "reading diagnostics with usage"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-streaming",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Streaming messages",
+      "location": "platform.claude.com/docs/en/build-with-claude/streaming",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/streaming",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "server-sent events",
+        "fine-grained tool streaming"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-parallel-tool-use",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Parallel tool use",
+      "location": "platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "multiple tool_use blocks",
+        "disable_parallel_tool_use",
+        "results in one message"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-programmatic-tool-calling",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Programmatic tool calling",
+      "location": "platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "allowed_callers",
+        "code execution container",
+        "intermediate results stay out of context"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-workspaces",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Workspaces",
+      "location": "platform.claude.com/docs/en/build-with-claude/workspaces",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/workspaces",
+      "domainIds": [
+        "D6"
+      ],
+      "topics": [
+        "workspace isolation",
+        "Claude Code workspace",
+        "per-customer workspaces"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-security",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Security",
+      "location": "code.claude.com/docs/en/security",
+      "url": "https://code.claude.com/docs/en/security",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "permission architecture",
+        "prompt injection safeguards",
+        "MCP security",
+        "cloud execution security"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-sandboxing",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Configure the sandboxed Bash tool",
+      "location": "code.claude.com/docs/en/sandboxing",
+      "url": "https://code.claude.com/docs/en/sandboxing",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "filesystem and network isolation",
+        "domain fronting limits",
+        "exfiltration warnings"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-secure-deployment",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Securely deploying AI agents (Agent SDK)",
+      "location": "code.claude.com/docs/en/agent-sdk/secure-deployment",
+      "url": "https://code.claude.com/docs/en/agent-sdk/secure-deployment",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "threat model",
+        "security boundaries",
+        "least privilege",
+        "isolation technologies",
+        "credential proxy pattern"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-hooks",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Hooks reference",
+      "location": "code.claude.com/docs/en/hooks",
+      "url": "https://code.claude.com/docs/en/hooks",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "hook events",
+        "PermissionRequest",
+        "ConfigChange",
+        "matchers"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-permission-modes",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Choose a permission mode",
+      "location": "code.claude.com/docs/en/permission-modes",
+      "url": "https://code.claude.com/docs/en/permission-modes",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "auto mode classifier",
+        "critical paths",
+        "dontAsk",
+        "bypassPermissions"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-compliance-api",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Compliance API",
+      "location": "platform.claude.com/docs/en/manage-claude/compliance-api",
+      "url": "https://platform.claude.com/docs/en/manage-claude/compliance-api",
+      "domainIds": [
+        "D7"
+      ],
+      "topics": [
+        "Activity Feed",
+        "compliance access key",
+        "audit"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-llm-gateway",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: LLM gateway configuration",
+      "location": "code.claude.com/docs/en/llm-gateway",
+      "url": "https://code.claude.com/docs/en/llm-gateway",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "gateway responsibilities",
+        "rollout steps",
+        "allowedProviders customEndpoint",
+        "ANTHROPIC_BASE_URL",
+        "third-party gateway caveats"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-worktrees",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Run parallel sessions with worktrees",
+      "location": "code.claude.com/docs/en/worktrees",
+      "url": "https://code.claude.com/docs/en/worktrees",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "--worktree",
+        "isolation: worktree",
+        "worktree.baseRef",
+        ".worktreeinclude",
+        "cleanup"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-headless",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Run Claude Code programmatically (headless)",
+      "location": "code.claude.com/docs/en/headless",
+      "url": "https://code.claude.com/docs/en/headless",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "-p",
+        "--bare",
+        "--output-format json",
+        "--json-schema structured_output",
+        "total_cost_usd",
+        "--resume"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-github-actions",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: GitHub Actions",
+      "location": "code.claude.com/docs/en/github-actions",
+      "url": "https://code.claude.com/docs/en/github-actions",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "claude-code-action@v1",
+        "id-token: write",
+        "trigger_phrase",
+        "claude_args --max-turns",
+        "manage costs",
+        "scheduled prompt runs"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-settings",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Settings files and precedence",
+      "location": "code.claude.com/docs/en/settings",
+      "url": "https://code.claude.com/docs/en/settings",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "scopes",
+        "precedence: managed > CLI > local > project > user",
+        "exceptions to managed precedence",
+        "/status setting sources"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-managed-settings",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Deploy managed settings",
+      "location": "code.claude.com/docs/en/managed-settings",
+      "url": "https://code.claude.com/docs/en/managed-settings",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "managed-settings.json locations",
+        "server-managed settings",
+        "allowManagedPermissionRulesOnly",
+        "allowManagedMcpServersOnly / allowedMcpServers / deniedMcpServers",
+        "how managed sources combine",
+        "invalid entries fall back strict"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-monitoring",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Monitoring (OpenTelemetry)",
+      "location": "code.claude.com/docs/en/monitoring-usage",
+      "url": "https://code.claude.com/docs/en/monitoring-usage",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "claude_code.session.count",
+        "pull_request.count",
+        "commit.count",
+        "cost.usage",
+        "code_edit_tool.decision",
+        "OTEL_LOG_TOOL_DETAILS"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-agent-teams",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Agent teams (experimental)",
+      "location": "code.claude.com/docs/en/agent-teams",
+      "url": "https://code.claude.com/docs/en/agent-teams",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "team lead and teammates",
+        "shared task list",
+        "higher token cost",
+        "not for same-file edits",
+        "no teammates in -p"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    },
+    {
+      "id": "SRC-DOC-cc-managed-mcp",
+      "label": "OFFICIAL ANTHROPIC DOCS",
+      "document": "Claude Code: Managed MCP configuration",
+      "location": "code.claude.com/docs/en/managed-mcp",
+      "url": "https://code.claude.com/docs/en/managed-mcp",
+      "domainIds": [
+        "D8"
+      ],
+      "topics": [
+        "allowedMcpServers / deniedMcpServers entry types",
+        "serverName is not a security control",
+        "unset vs empty array"
+      ],
+      "status": "read",
+      "verifiedOn": "2026-12-08"
+    }
+  ]
+}

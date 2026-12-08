@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ccdvp.local/schemas/domain.schema.json",
+  "title": "Domains file",
+  "description": "The 8 official CCDV-P exam domains. Names and weights must match the Exam Guide v1.0 verbatim.",
+  "type": "object",
+  "required": ["examGuideVersion", "domains"],
+  "additionalProperties": false,
+  "properties": {
+    "examGuideVersion": { "type": "string" },
+    "domains": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/domain" }
+    }
+  },
+  "$defs": {
+    "domain": {
+      "type": "object",
+      "required": ["id", "number", "officialName", "weightPercent", "scopeInGuide", "examGuideRef", "coverageStatus", "studyPriority", "tutorialFile", "gapTopics"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/domainId" },
+        "number": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "officialName": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "weightPercent": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "scopeInGuide": {
+          "description": "Topic areas the Exam Guide names for this domain, as plain labels (not a scored skill layer).",
+          "type": "array", "minItems": 1, "items": { "type": "string" }
+        },
+        "examGuideRef": { "$ref": "common.schema.json#/$defs/sourceId" },
+        "coverageStatus": { "$ref": "common.schema.json#/$defs/coverageStatus" },
+        "studyPriority": { "$ref": "common.schema.json#/$defs/priority" },
+        "tutorialFile": { "type": "string" },
+        "gapTopics": {
+          "description": "Topics with no tutorial material; each must name official sources that close it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["topic", "severity", "closingSourceIds"],
+            "additionalProperties": false,
+            "properties": {
+              "topic": { "type": "string" },
+              "severity": { "enum": ["BLOCKER", "IMPORTANT", "MINOR"] },
+              "closingSourceIds": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/sourceId" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

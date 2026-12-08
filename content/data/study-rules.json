@@ -1,0 +1,52 @@
+{
+  "readinessThresholds": {
+    "ready": 75,
+    "review": 70,
+    "minimumAttemptsForEstimate": 10,
+    "note": "Educational heuristics only (READY >= 75%, REVIEW 70-<75%, REPAIR < 70%, NOT STARTED = no attempts). Not a conversion of the official 720 scaled cut score."
+  },
+  "rules": [
+    {
+      "id": "R-no-data-diagnostic",
+      "trigger": "Fewer than minimumAttemptsForEstimate attempts in total",
+      "target": "diagnostic",
+      "reasonTemplate": "You have {attempts} answered questions, too few to estimate readiness. A short diagnostic across all 8 domains comes first."
+    },
+    {
+      "id": "R-weak-domain",
+      "trigger": "Domain accuracy < 70% with >= 10 attempts; ranked by weightPercent x (75 - accuracy)",
+      "target": "chapter",
+      "reasonTemplate": "{domain} ({weight}% of the exam) is at {accuracy}% over {attempts} attempts, below the 70% REPAIR line. Revisit its chapters before more practice."
+    },
+    {
+      "id": "R-review-domain",
+      "trigger": "Domain accuracy 70% to < 75% with >= 10 attempts",
+      "target": "practice-set",
+      "reasonTemplate": "{domain} is at {accuracy}%, just below READY. A focused practice set should push it over 75%."
+    },
+    {
+      "id": "R-not-started",
+      "trigger": "Domain with zero attempts; ordered by learningOrder",
+      "target": "chapter",
+      "reasonTemplate": "You have not started {domain} yet. It is next in the recommended order because {dependencyReason}."
+    },
+    {
+      "id": "R-repeated-mistake",
+      "trigger": "Same question answered wrong >= 2 times",
+      "target": "review-incorrect",
+      "reasonTemplate": "You have missed {questionCount} questions more than once. Review their explanations before retrying."
+    },
+    {
+      "id": "R-spaced-review",
+      "trigger": "Correct answer older than its spacing interval (1, 3, 7, 14, 30 days)",
+      "target": "review-incorrect",
+      "reasonTemplate": "{count} questions are due for spaced review today."
+    },
+    {
+      "id": "R-mock-ready",
+      "trigger": "All 8 domains >= 75% with >= 10 attempts each, and no mock in the last 7 days",
+      "target": "mock-exam",
+      "reasonTemplate": "Every domain is at READY in practice. Take a full timed mock exam to check performance under exam conditions."
+    }
+  ]
+}

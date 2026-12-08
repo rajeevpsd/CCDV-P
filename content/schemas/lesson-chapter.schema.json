@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ccdvp.local/schemas/lesson-chapter.schema.json",
+  "title": "Lesson chapters",
+  "description": "Domain-level lessons are split into chapters. Each chapter carries the 12 required learning parts and cites sources per part.",
+  "type": "object",
+  "required": [
+    "chapters"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "chapters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/chapter"
+      }
+    }
+  },
+  "$defs": {
+    "part": {
+      "type": "object",
+      "required": [
+        "body",
+        "sourceIds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "sourceIds": {
+          "$ref": "common.schema.json#/$defs/sourceRefList"
+        },
+        "timeSensitive": {
+          "type": "boolean",
+          "default": false
+        },
+        "verifiedOn": {
+          "$ref": "common.schema.json#/$defs/isoDate"
+        }
+      }
+    },
+    "chapter": {
+      "type": "object",
+      "required": [
+        "id",
+        "domainId",
+        "order",
+        "title",
+        "parts",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/chapterId"
+        },
+        "domainId": {
+          "$ref": "common.schema.json#/$defs/domainId"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "validated"
+          ]
+        },
+        "parts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "whatToKnow",
+            "whyItMatters",
+            "developerConcepts",
+            "howItWorks",
+            "example",
+            "decisionFramework",
+            "tradeOffs",
+            "examSignals",
+            "commonTraps",
+            "mustRemember",
+            "quickRecall",
+            "knowledgeChecks"
+          ],
+          "properties": {
+            "whatToKnow": {
+              "$ref": "#/$defs/part"
+            },
+            "whyItMatters": {
+              "$ref": "#/$defs/part"
+            },
+            "developerConcepts": {
+              "$ref": "#/$defs/part"
+            },
+            "howItWorks": {
+              "$ref": "#/$defs/part"
+            },
+            "example": {
+              "$ref": "#/$defs/examplePart"
+            },
+            "decisionFramework": {
+              "$ref": "#/$defs/part"
+            },
+            "tradeOffs": {
+              "$ref": "#/$defs/part"
+            },
+            "examSignals": {
+              "$ref": "#/$defs/part"
+            },
+            "commonTraps": {
+              "$ref": "#/$defs/part"
+            },
+            "mustRemember": {
+              "$ref": "#/$defs/part"
+            },
+            "quickRecall": {
+              "$ref": "#/$defs/part"
+            },
+            "knowledgeChecks": {
+              "$ref": "#/$defs/part"
+            }
+          }
+        },
+        "narrationText": {
+          "type": "string"
+        }
+      }
+    },
+    "examplePart": {
+      "type": "object",
+      "required": [
+        "body",
+        "sourceIds",
+        "language"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "$ref": "common.schema.json#/$defs/nonEmptyString"
+        },
+        "sourceIds": {
+          "$ref": "common.schema.json#/$defs/sourceRefList"
+        },
+        "timeSensitive": {
+          "type": "boolean",
+          "default": false
+        },
+        "verifiedOn": {
+          "$ref": "common.schema.json#/$defs/isoDate"
+        },
+        "language": {
+          "enum": [
+            "python",
+            "typescript",
+            "shell",
+            "json",
+            "yaml",
+            "none"
+          ]
+        }
+      }
+    }
+  }
+}

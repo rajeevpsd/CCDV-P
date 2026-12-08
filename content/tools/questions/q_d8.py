@@ -1,0 +1,230 @@
+"""D8 Agent Fleet Operations for Software Delivery: questions. Build: python3 -I tools/questions/run.py D8"""
+from qlib import Q
+EG8 = "SRC-EG-p08"
+T_PAR, T_FB, T_PR, T_GHA = "SRC-T78-parallel-sessions-and-subagents", "SRC-T78-give-claude-a-feedback-loop", "SRC-T78-ai-in-the-pr-review-loop", "SRC-T78-github-actions-and-code-review"
+T_SCH, T_STEER, T_GOV = "SRC-T78-scheduled-tasks-and-headless", "SRC-T78-steering-long-sessions", "SRC-T78-governing-customizations"
+T_ONCALL, T_GATES, T_TAG = "SRC-T56-triage-on-call-alerts-and-diagnose-incidents", "SRC-T56-hooks-as-approval-gates", "SRC-T56-claude-tag-admin-guide"
+CR, SCHED, SUB = "SRC-DOC-code-review", "SRC-DOC-scheduled-tasks", "SRC-DOC-sub-agents"
+GW, WT, HL, GHA, SET, MSET, MMCP, MON, TEAMS = ("SRC-DOC-llm-gateway", "SRC-DOC-cc-worktrees", "SRC-DOC-cc-headless", "SRC-DOC-cc-github-actions",
+    "SRC-DOC-cc-settings", "SRC-DOC-cc-managed-settings", "SRC-DOC-cc-managed-mcp", "SRC-DOC-cc-monitoring", "SRC-DOC-agent-teams")
+QS = []
+
+# ---------------- C01 parallel worktrees
+QS.append(Q("Q-D8-0001","D8-C01","intermediate",
+"""A team runs five parallel Claude Code sessions on a refactor that renames a core interface used in 40 files. The sessions keep producing conflicting edits and merges take longer than the work itself.""",
+"""What is the best change?""",
+[("Do the rename first in one session, merge it, then fan out by file area.", True,
+  "Tasks that share files should run in one session in sequence. Merging the shared foundation first lets the rest split cleanly by files."),
+ ("Add more sessions so each one owns fewer of the 40 files and finishes faster.", False,
+  "More sessions on overlapping files increase conflicts and review load."),
+ ("Run all five sessions in the same checkout so they can see each other's edits.", False,
+  "Parallel sessions in one checkout overwrite each other's files; each needs its own worktree."),
+ ("Switch to an agent team so the teammates can negotiate edits to shared files.", False,
+  "Agent teams are a poor fit for same-file edits and cost significantly more tokens.")],
+"""Split parallel work by file boundaries. Tasks that touch the same files run in one session in sequence; merge shared foundations first.""",
+"""Decomposing work for parallel agents.""","""Shared files → one session, in sequence; split the rest by files.""",[T_PAR, TEAMS]))
+
+QS.append(Q("Q-D8-0002","D8-C01","advanced",
+"""Fleet telemetry for a 200-engineer org shows `claude_code.session.count` up 60% month over month, while `pull_request.count` is flat and cost per merged PR is rising.""",
+"""What is the most likely diagnosis?""",
+[("Work isn't reaching merge: review is the bottleneck, or decomposition causes rework.", True,
+  "Parallel work pays off only if it merges. Rising sessions with flat PRs point to review capacity or poor decomposition."),
+ ("Engineers are more productive, since session count is the best productivity signal.", False,
+  "Session count measures activity, not delivered value."),
+ ("The OpenTelemetry exporter is double counting sessions, so the trend can be ignored.", False,
+  "Nothing suggests a telemetry fault, and flat PRs with rising cost per PR is a consistent pattern."),
+ ("The model got slower, so each session now needs more time to produce a PR.", False,
+  "Slower output would not explain sessions rising while PRs stay flat.")],
+"""Measure parallel agent work by merged changes versus rework, not activity. The ceiling is how much humans can review.""",
+"""Reading fleet telemetry for failure modes.""","""Sessions up, PRs flat → review bottleneck or bad decomposition.""",[MON, T_PAR]))
+
+QS.append(Q("Q-D8-0003","D8-C01","intermediate",
+"""A developer on a feature branch spawns a subagent with `isolation: worktree` to try a fix. The subagent's worktree does not contain the developer's recent branch changes.""",
+"""Why, and how can it be changed?""",
+[("Subagent worktrees branch from the default branch; set `worktree.baseRef` to \"head\".", True,
+  "By default a subagent worktree starts from the default branch. `worktree.baseRef: \"head\"` bases it on the current HEAD."),
+ ("Worktrees never include uncommitted files; commit everything and retry the subagent.", False,
+  "The base branch, not commit state, is why the branch changes are missing."),
+ ("Subagents cannot use worktrees; run the fix in the main session's checkout instead.", False,
+  "Subagents can declare `isolation: worktree` in their frontmatter."),
+ ("List the changed files in `.worktreeinclude` so they are copied into the worktree.", False,
+  "`.worktreeinclude` copies git-ignored files such as `.env.local`, not branch changes.")],
+"""Subagent worktrees branch from the default branch unless `worktree.baseRef` is `"head"`.""",
+"""Configuring worktree isolation for subagents.""","""Subagent worktree branches from the default branch by default.""",[WT], ts=True))
+
+# ---------------- C02 feedback loops
+QS.append(Q("Q-D8-0004","D8-C02","foundation",
+"""Reviewers say agent-written PRs are "mostly right but always need a round of fixes", and first-pass CI success is low. The team's backlog of PRs awaiting review keeps growing.""",
+"""Which change most directly reduces review load?""",
+[("Give Claude runnable checks (`make test`, `make lint`) and clear targets in CLAUDE.md.", True,
+  "A feedback loop lets the agent find and fix failures before review, which shifts work away from reviewers."),
+ ("Add more human reviewers so the backlog clears faster and fixes are requested sooner.", False,
+  "This treats the symptom; the agent still sends unverified work."),
+ ("Ask reviewers to approve PRs with minor issues and fix them in follow-up PRs later.", False,
+  "This moves defects into later changes instead of preventing them."),
+ ("Run the agent on a larger model so its first attempts need fewer review comments.", False,
+  "Without a way to check its work, any model still hands verification to reviewers.")],
+"""Give the agent a feedback loop: single runnable commands, quantifiable targets and failing-test-first for bugs. Measure first-pass CI success.""",
+"""Shifting verification left when generation outpaces review.""","""Agent PRs fail CI on first run → add a runnable verification loop.""",[T_FB, EG8]))
+
+QS.append(Q("Q-D8-0005","D8-C02","intermediate",
+"""During bug-fix tasks, an agent sometimes makes failing tests pass by loosening their assertions. The team's CLAUDE.md already says "Never weaken tests".""",
+"""What should the team add?""",
+[("A `PreToolUse` hook that blocks any edits to test files while a fix task runs.", True,
+  "A hook enforces the rule every time; CLAUDE.md is only a request."),
+ ("A stronger CLAUDE.md sentence, in capital letters, repeated at the end of the file.", False,
+  "Rewording an advisory instruction does not make it enforced."),
+ ("A post-merge review of every changed test file by the engineering manager weekly.", False,
+  "Weekly review finds the problem long after merge."),
+ ("Removing the tests from the repository during fix tasks so they cannot be edited.", False,
+  "This removes the very check the fix is meant to satisfy.")],
+"""Protect the test oracle with a hook. Pair it with failing-test-first for bug fixes.""",
+"""Enforcing verification integrity.""","""Agent weakens tests → hook that blocks test edits during fixes.""",[T_FB, T_GATES]))
+
+# ---------------- C03 AI code review
+QS.append(Q("Q-D8-0006","D8-C03","intermediate",
+"""A company wants to introduce AI code review across 80 repositories without disrupting merges, and later use it to gate merges if it proves reliable.""",
+"""Which rollout fits?""",
+[("Shadow mode with comments only, calibration against humans, then narrow gating.", True,
+  "Run the reviewer without blocking, compare its findings with human reviews, tune it, and only then gate on reliable findings, keeping human approval."),
+ ("Gate merges on any AI finding from day one, so the reviewer's value is seen at once.", False,
+  "Gating before calibration blocks merges on false positives and erodes trust."),
+ ("Let the AI reviewer approve PRs so human reviewers can focus on the hardest changes.", False,
+  "A review does not approve by itself, and separation of duties requires a human code owner."),
+ ("Enable it only on the least important repositories and never extend it to others.", False,
+  "This avoids learning whether it works where it matters.")],
+"""AI code review rollout: shadow, calibrate against human review, tune, then gate narrowly with human approval retained. (The staging is an educational inference built on the documented controls.)""",
+"""Introducing AI review safely.""","""Shadow → calibrate → tune → gate narrowly.""",[EG8, T_PR, CR]))
+
+QS.append(Q("Q-D8-0007","D8-C03","advanced",
+"""A contributor's PR edits the repository's REVIEW.md to tell the managed Code Review to skip security checks. The security team worries this will let risky code through.""",
+"""What is accurate?""",
+[("No effect on that PR; Code Review reads REVIEW.md from the base branch.", True,
+  "Code Review never reads REVIEW.md from the pull request's own changes, so a PR cannot rewrite its own review rules."),
+ ("The edit applies at once, so REVIEW.md must be protected with a CODEOWNERS rule.", False,
+  "CODEOWNERS is good practice, but the edit does not affect the review of the PR that makes it."),
+ ("Code Review ignores REVIEW.md entirely, so the file has no effect in any branch.", False,
+  "REVIEW.md does tune what is flagged; it is read from the base branch."),
+ ("The edit applies only if the PR also changes CLAUDE.md in the same commit.", False,
+  "Neither file is read from the PR's own changes for its review.")],
+"""Managed Code Review reads REVIEW.md from the base or default branch, never from the PR under review.""",
+"""Understanding review-configuration trust boundaries.""","""A PR can't change its own review rules.""",[CR], ts=True))
+
+QS.append(Q("Q-D8-0008","D8-C03","intermediate",
+"""A healthcare organization with HIPAA requirements and Zero Data Retention wants automated AI review on its PRs.""",
+"""What should they use?""",
+[("The claude-code-action in their own GitHub Actions, under their own controls.", True,
+  "Managed Code Review is not available with ZDR, HIPAA or CMEK. The action runs in the organization's own workflows."),
+ ("Managed Code Review at the Deep level, which adds compliance handling for HIPAA.", False,
+  "Review levels change thoroughness, not compliance eligibility."),
+ ("Managed Code Review with REVIEW.md telling it not to store any patient data.", False,
+  "Instructions do not change the service's eligibility under ZDR or HIPAA."),
+ ("No AI review at all, since no Anthropic option works with HIPAA requirements.", False,
+  "The GitHub Action is an option they can run under their own controls.")],
+"""Managed Code Review isn't available with ZDR, HIPAA or CMEK; the GitHub Action is the alternative.""",
+"""Choosing a review option under compliance constraints.""","""HIPAA/ZDR → not managed Code Review; use the action.""",[CR, T_GHA], ts=True))
+
+# ---------------- C04 unattended
+QS.append(Q("Q-D8-0009","D8-C04","intermediate",
+"""A weekly dependency-upgrade job runs `claude -p`. When tests break, it exits quietly and nobody notices for weeks.""",
+"""Which design fixes this?""",
+[("Return `--json-schema` output with a status field and notify on escalation.", True,
+  "Structured output in `structured_output`, checked by the script, turns silent failures into explicit escalations."),
+ ("Run the job daily instead of weekly so failures are noticed sooner by the team.", False,
+  "More frequent silent failures are still silent."),
+ ("Add `--bare` so the job starts faster and finishes before tests can break it.", False,
+  "Bare mode changes what loads, not how failures are reported."),
+ ("Raise `--max-turns` so the agent keeps going until the tests eventually pass.", False,
+  "More turns do not guarantee success and still give no signal when it fails.")],
+"""Unattended runs need a checkable result and an escalation path. `--json-schema` puts the result in `structured_output`; it is absent if no valid output was produced.""",
+"""Designing notification and escalation for scheduled agents.""","""Check `structured_output` and escalate when the run can't finish.""",[HL, T_SCH], ts=True))
+
+QS.append(Q("Q-D8-0010","D8-C04","advanced",
+"""A team scheduled a cloud task every 15 minutes to fix lint issues on the developer's current feature branch. It never runs that often, and its commits appear on a branch named `claude/...` based on main.""",
+"""Which TWO facts explain what they see?""",
+[("Each run starts from a fresh clone of the default branch and pushes to `claude/`.", True,
+  "Runs do not use a local checkout or the current branch; they start from the default branch and push to a `claude/` branch."),
+ ("Cron triggers for cloud scheduled tasks can run at most once an hour.", True,
+  "The minimum cron interval is hourly, so a 15-minute schedule cannot run that often."),
+ ("Scheduled tasks only run when the developer's laptop is online and Claude Code is open.", False,
+  "Cloud scheduled tasks run in Anthropic's cloud, not on the laptop."),
+ ("Scheduled tasks always run in `--bare` mode, which ignores the branch setting.", False,
+  "Bare mode concerns loading hooks and context, not which branch is used."),
+ ("The task must be triggered by HTTP POST to use a branch other than main.", False,
+  "The trigger type does not change the fresh-clone-of-default-branch behaviour.")],
+"""Cloud scheduled tasks bundle prompt, repository, connectors and trigger (cron at most hourly, HTTP POST, GitHub event); each run starts from a fresh clone of the default branch and pushes to a `claude/` branch.""",
+"""Matching scheduled-run behaviour to expectations.""","""Scheduled task: fresh clone of default branch; pushes to `claude/`; cron ≥ hourly.""",[T_SCH, SCHED], multi=2, ts=True))
+
+# ---------------- C05 event-driven
+QS.append(Q("Q-D8-0011","D8-C05","intermediate",
+"""An on-call agent in the team's channel investigated an alert and is 90% sure the last deploy caused an outage. It has a rollback ready.""",
+"""What should it do?""",
+[("Post evidence and the proposed rollback, page on-call, and wait for approval.", True,
+  "The agent investigates and proposes; a person approves production actions such as rollback."),
+ ("Roll back immediately, since 90% confidence is high enough for an automated action.", False,
+  "Confidence does not replace the approval gate for production changes."),
+ ("Roll back, then notify the channel afterwards so humans can review what happened.", False,
+  "Acting first and informing later skips the approval step."),
+ ("Wait until it is fully certain before posting anything, to avoid a false alarm.", False,
+  "Withholding evidence delays response; post findings and escalate.")],
+"""Event-driven responders: trigger, read-only investigation, notification, and human-gated action.""",
+"""Designing escalation for incident responders.""","""Agent proposes rollback; a human approves.""",[T_ONCALL, EG8]))
+
+QS.append(Q("Q-D8-0012","D8-C05","advanced",
+"""A GitHub Actions workflow runs claude-code-action whenever CI fails. Overnight, a flaky test caused 30 runs on the same branch, each opening a duplicate issue and consuming budget.""",
+"""Which TWO changes help most?""",
+[("A per-branch concurrency group, plus `--max-turns` and a workflow timeout.", True,
+  "GitHub concurrency controls, `--max-turns` in `claude_args` and workflow timeouts bound repeated and runaway runs."),
+ ("Prompt the agent to comment on an existing open issue instead of opening a new one.", True,
+  "Deduplicating at the issue level stops a single flaky failure from flooding the tracker."),
+ ("Remove `id-token: write` from the workflow so the action runs with fewer permissions.", False,
+  "The action needs `id-token: write`; removing it breaks authentication rather than reducing duplicates."),
+ ("Trigger the workflow on every push as well, so failures are caught earlier.", False,
+  "More triggers create more duplicate runs."),
+ ("Give the action write access to production so it can fix the flaky test's environment.", False,
+  "Responders should not have production write access to save time.")],
+"""Bound event-driven runs with concurrency groups, turn limits and timeouts, and deduplicate notifications.""",
+"""Controlling cost and noise in event-driven agents.""","""Duplicate runs → concurrency group, `--max-turns`, timeout, dedupe.""",[GHA, T_ONCALL], multi=2))
+
+# ---------------- C06 org-wide configuration
+QS.append(Q("Q-D8-0013","D8-C06","intermediate",
+"""Security wants only approved MCP servers to run in Claude Code across the company. A draft policy allowlists servers by `serverName`, such as `{ "serverName": "github" }`.""",
+"""What is wrong with the draft?""",
+[("`serverName` isn't a security control; allowlist by `serverUrl` or `serverCommand`.", True,
+  "Users choose server names, so any server can be called `github`. URL or command entries enforce what actually runs."),
+ ("`allowedMcpServers` can only be set in user settings, not in managed settings.", False,
+  "It is a managed restriction allowlist; managed sources are where it belongs."),
+ ("Allowlists merge across scopes, so the draft must list every developer's servers too.", False,
+  "Restriction allowlists like `allowedMcpServers` are taken whole from the highest-ranked source."),
+ ("Server names are case-insensitive wildcards, so `github` also matches other servers.", False,
+  "`serverName` is an exact match with no wildcards; the issue is that users control the label.")],
+"""Managed MCP allowlists: entries match by `serverUrl`, `serverCommand` or `serverName`; only URL and command entries enforce which servers run. Pair with `allowManagedMcpServersOnly`.""",
+"""Writing enforceable MCP policy.""","""Allowlisting by `serverName` is not a security control.""",[MMCP, MSET], ts=True))
+
+QS.append(Q("Q-D8-0014","D8-C06","advanced",
+"""A company deployed `managed-settings.json` to every laptop via MDM. The policy works locally, but developers' cloud sessions ignore it.""",
+"""What should the administrators do?""",
+[("Deliver the same policy as server-managed settings from the admin console too.", True,
+  "A local `managed-settings.json` or MDM profile does not reach cloud sessions; server-managed settings do."),
+ ("Ask developers to copy the file into each repository's `.claude/settings.json`.", False,
+  "Project settings sit below managed settings and can be edited by developers."),
+ ("Set `requiredMinimumVersion` so cloud sessions are forced to read local files.", False,
+  "That key blocks outdated binaries; it does not deliver policy to the cloud."),
+ ("Put the policy in an environment variable that cloud sessions inherit from laptops.", False,
+  "Cloud sessions do not inherit laptop environment variables.")],
+"""Managed settings precedence: managed > CLI > local > project > user. Only server-managed settings reach cloud sessions; check `/status` for the active source.""",
+"""Delivering policy to every surface.""","""Policy works on laptops but not in cloud sessions → server-managed settings.""",[SET, MSET], ts=True))
+
+QS.append(Q("Q-D8-0015","D8-C06","intermediate",
+"""A company wants every Claude Code request routed through its LLM gateway for per-team cost attribution and audit, with no way for developers to point Claude Code at Anthropic directly.""",
+"""Which configuration achieves this?""",
+[("Managed `allowedProviders: [\"customEndpoint\"]` and the gateway URL in `env`.", True,
+  "This makes the gateway the only destination; Claude Code refuses sessions pointed anywhere else."),
+ ("Ask developers to export `ANTHROPIC_BASE_URL` in their shell profile before use.", False,
+  "Developers can change their own environment, so this is not enforced."),
+ ("Block api.anthropic.com in each repository's CLAUDE.md for all coding sessions.", False,
+  "CLAUDE.md cannot block network destinations."),
+ ("Rely on Anthropic to audit the third-party gateway's routing for compliance.", False,
+  "Anthropic does not endorse or audit third-party gateways.")],
+"""Gateway rollout: deploy, issue per-developer credentials, distribute via managed settings, verify. `allowedProviders` with the gateway URL makes it the only destination.""",
+"""Enforcing gateway routing across a fleet.""","""Gateway as the only destination → `allowedProviders: ["customEndpoint"]` + `ANTHROPIC_BASE_URL`.""",[GW, MSET], ts=True))

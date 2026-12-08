@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ccdvp.local/schemas/source-reference.schema.json",
+  "title": "Source catalogue",
+  "description": "Every citable source. Lessons, questions and glossary terms may only cite IDs that exist here.",
+  "type": "object",
+  "required": ["sources"],
+  "additionalProperties": false,
+  "properties": {
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/source" }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["id", "label", "document", "location", "domainIds", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/sourceId" },
+        "label": { "$ref": "common.schema.json#/$defs/evidenceLabel" },
+        "document": { "type": "string", "description": "Exact filename, or page title for web sources." },
+        "location": { "type": "string", "description": "Page number, lesson heading, or URL path. Never invented." },
+        "url": { "type": "string", "format": "uri" },
+        "domainIds": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/domainId" }
+        },
+        "topics": { "type": "array", "items": { "type": "string" } },
+        "status": {
+          "enum": ["read", "located", "pending"],
+          "description": "read = content opened and checked; located = page found and title confirmed, content not yet read in full; pending = not yet located."
+        },
+        "verifiedOn": { "$ref": "common.schema.json#/$defs/isoDate" },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "label": { "enum": ["OFFICIAL ANTHROPIC DOCS", "EXTERNAL STANDARD"] } } },
+          "then": { "required": ["url", "verifiedOn"] }
+        }
+      ]
+    }
+  }
+}
