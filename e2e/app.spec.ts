@@ -147,6 +147,7 @@ test('progress: export, replace import and bad file rejection', async ({ page },
   expect(data.attempts).toHaveLength(1)
   await page.locator('input[type=file]').setInputFiles(file)
   await page.click('button:has-text("Replace my data")')
+  await expect(page.locator('text=/Imported 1 answers/')).toBeVisible()
   await page.locator('input[type=file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"nope"}') })
   await expect(page.locator("text=This file can't be imported")).toBeVisible()
 })
