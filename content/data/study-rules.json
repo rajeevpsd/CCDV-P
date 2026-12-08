@@ -43,6 +43,12 @@
       "reasonTemplate": "{count} questions are due for spaced review today."
     },
     {
+      "id": "R-build-evidence",
+      "trigger": "Domain has at least 1 but fewer than 10 recent answers (after the learner has 10+ answers overall)",
+      "target": "practice-set",
+      "reasonTemplate": "{domain} has only {count} of the {needed} recent answers needed for a readiness band. Accuracy so far is {accuracy}% but that isn't reliable yet. A short set gives the coach enough evidence."
+    },
+    {
       "id": "R-mock-ready",
       "trigger": "All 8 domains >= 75% with >= 10 attempts each, and no mock in the last 7 days",
       "target": "mock-exam",

@@ -20,6 +20,8 @@ export interface ChapterRecord {
   chapterId: string
   lastOpenedAt: string
   completedAt?: string
+  /** Set when the whole chapter has been played in the podcast player. */
+  listenedAt?: string
 }
 
 export interface BookmarkRecord {

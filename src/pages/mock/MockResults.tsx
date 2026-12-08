@@ -9,6 +9,8 @@ import { formatClock, scoreAttempt } from '../../lib/mock.ts'
 import { bandFor, MIN_EVIDENCE, pct } from '../../lib/stats.ts'
 import QuestionView, { Explanation, QuestionMetaRow } from '../../components/QuestionView.tsx'
 import BandBadge from '../../components/BandBadge.tsx'
+import TutorButton from '../../components/TutorButton.tsx'
+import { questionPrompt, questionRequests } from '../../lib/tutor.ts'
 import { Button, ButtonLink, Card, PageHeader, Pill, ProgressBar, SourceNote } from '../../components/ui.tsx'
 
 type Filter = 'all' | 'incorrect' | 'marked' | 'unanswered'
@@ -131,6 +133,7 @@ export default function MockResults({ attempt, onBack }: { attempt: MockAttempt;
                   <QuestionMetaRow q={r.q} />
                   <div className="mt-3"><QuestionView q={r.q} selected={r.sel} onChange={() => {}} revealed locked /></div>
                   <Explanation q={r.q} correct={r.answered ? r.correct : null} />
+                  <div className="mt-3 flex justify-end"><TutorButton requests={questionRequests} build={(req) => questionPrompt(r.q, r.sel, req, true)} /></div>
                 </div>
               )}
             </li>
