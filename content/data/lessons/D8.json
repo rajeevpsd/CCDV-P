@@ -1,0 +1,598 @@
+{
+  "chapters": [
+    {
+      "id": "D8-C01",
+      "domainId": "D8",
+      "order": 1,
+      "status": "validated",
+      "title": "Parallel agents on isolated worktrees: decomposition, merge strategy and fleet telemetry",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Parallel Agent Orchestration for Engineering Work**: running parallel agents on **isolated worktrees**, **task decomposition**, **merge and conflict strategy**, and **diagnosing fleet-level failure modes from fleet telemetry**. [EXAM GUIDE]\n\nThe core pattern: one git worktree per session, so each Claude has its own checkout and branch, and work is split along **file boundaries** so parallel branches rarely touch the same files. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-EG-p08",
+            "SRC-T78-parallel-sessions-and-subagents"
+          ]
+        },
+        "whyItMatters": {
+          "body": "Parallel sessions multiply output, but the tutorial is blunt about the real ceiling: **how much one person can review**, not how many sessions a machine can run. Start with **2 to 3** sessions and add more only when review keeps up. [LEARNING MODULE] Badly split work turns parallelism into merge conflicts and rework, which wipes out the gain. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T78-parallel-sessions-and-subagents"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Worktree session:** `claude --worktree <name>` (or `-w`) creates a separate working directory on its own branch. `.worktreeinclude` lists git-ignored files (for example `.env.local`) to copy into new worktrees. Worktrees with no changes are removed automatically when the session ends. [OFFICIAL ANTHROPIC DOCS]\n- **Subagent isolation:** a subagent can declare `isolation: worktree` in its frontmatter. Subagent worktrees branch from the default branch unless `worktree.baseRef` is set to `\"head\"`; one that made changes is kept until a periodic sweep. `-p` runs don't clean up their worktrees. [OFFICIAL ANTHROPIC DOCS]\n- **Decomposition rule:** split by files. Tasks that touch the same files run **in one session, in sequence**. [LEARNING MODULE]\n- **Subagents vs parallel sessions:** subagents (`.claude/agents/*.md` with `name`, `description`, `tools`) are focused workers that report back into one session, for example a read-only verifier with `tools: Bash, Read`. [LEARNING MODULE]\n- **Agent teams (experimental, off by default):** a lead plus teammates sharing a task list and messaging each other. They cost significantly more tokens and are a poor fit for sequential tasks or same-file edits; `-p` and Agent SDK runs don't spawn teammates. [OFFICIAL ANTHROPIC DOCS]\n- **Fleet telemetry:** Claude Code's OpenTelemetry metrics include `claude_code.session.count`, `commit.count`, `pull_request.count`, `lines_of_code.count`, `cost.usage`, `token.usage`, `active_time.total` and `code_edit_tool.decision`. [OFFICIAL ANTHROPIC DOCS] The tutorial's measures are concurrent sessions per engineer and **merged changes versus rework rate**. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cc-worktrees",
+            "SRC-T78-parallel-sessions-and-subagents",
+            "SRC-DOC-sub-agents",
+            "SRC-DOC-agent-teams",
+            "SRC-DOC-cc-monitoring",
+            "SRC-DOC-otel-claude-code"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "1. **Decompose** the goal into tasks with disjoint file sets; give each a clear done-condition and a verification command. [LEARNING MODULE]\n2. **Launch** one worktree session per task (2 to 3 to start). [LEARNING MODULE]\n3. **Verify inside each branch** before review: tests, lint, a verifier subagent. [LEARNING MODULE]\n4. **Merge strategy** [EDUCATIONAL INFERENCE]: merge the branch that touches shared foundations (schemas, interfaces) first; rebase the others onto it; resolve conflicts in a fresh session that is given both diffs and the tests; never auto-resolve by keeping one side wholesale.\n5. **Watch the fleet** [EDUCATIONAL INFERENCE] using the documented metrics: rising sessions with flat PRs/commits, rising cost per merged PR, or rising rework all point to a decomposition or review bottleneck rather than a model problem.",
+          "sourceIds": [
+            "SRC-T78-parallel-sessions-and-subagents",
+            "SRC-DOC-cc-monitoring"
+          ]
+        },
+        "example": {
+          "body": "Three parallel tasks split by file boundary, plus a read-only verifier subagent:\n\n```shell\n# Each task gets its own checkout and branch\nclaude --worktree billing-api      # owns src/billing/**\nclaude --worktree billing-ui       # owns web/billing/**\nclaude --worktree billing-docs     # owns docs/billing/**\n\n# .claude/agents/verifier.md  (frontmatter + prompt)\n# ---\n# name: verifier\n# description: Runs the test suite and reports failures. Never edits files.\n# tools: Bash, Read\n# ---\n# Run `make test`. Report failing tests with file and line. Do not fix anything.\n```\n\nThe API contract change is merged first; the UI branch is then rebased on it before review.",
+          "sourceIds": [
+            "SRC-DOC-cc-worktrees",
+            "SRC-T78-parallel-sessions-and-subagents",
+            "SRC-DOC-sub-agents"
+          ],
+          "language": "shell"
+        },
+        "decisionFramework": {
+          "body": "| Situation | Choose |\n|---|---|\n| Independent tasks, disjoint files | Parallel worktree sessions |\n| Tasks share files or depend on each other | One session, in sequence |\n| Side task whose result feeds the main task (search, verify) | Subagent |\n| Workers must debate or share findings as they go, and token cost is acceptable | Agent team (experimental) |\n| Reviews are already backing up | Fewer sessions, not more |\n\n[LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T78-parallel-sessions-and-subagents",
+            "SRC-DOC-agent-teams"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **More sessions** raise throughput but also review load, token spend and conflict risk. [LEARNING MODULE]\n- **Agent teams** coordinate richer work but cost more and are experimental. [OFFICIAL ANTHROPIC DOCS]\n- **Fine-grained tasks** reduce conflicts but add coordination and merge steps. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T78-parallel-sessions-and-subagents",
+            "SRC-DOC-agent-teams"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Two agents keep producing conflicting edits to the same module\" → re-split by file boundary or run those tasks in sequence.\n- \"Engineers run 8 sessions but PR review time doubled\" → review is the bottleneck; reduce concurrency.\n- \"Which metric shows parallel work is paying off?\" → merged changes versus rework, not session count.\n\n[EDUCATIONAL INFERENCE] built on [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-parallel-sessions-and-subagents"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Treating session count or lines of code as productivity. [EDUCATIONAL INFERENCE]\n- Running parallel sessions in one checkout (they overwrite each other's files). [OFFICIAL ANTHROPIC DOCS]\n- Assuming a subagent worktree starts from your current branch: by default it branches from the default branch. [OFFICIAL ANTHROPIC DOCS]\n- Choosing agent teams for same-file or sequential work. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cc-monitoring",
+            "SRC-DOC-cc-worktrees",
+            "SRC-DOC-agent-teams"
+          ]
+        },
+        "mustRemember": {
+          "body": "- One worktree per parallel session; split by files; shared files → one session, sequential. [LEARNING MODULE]\n- Start with 2 to 3 sessions; the limit is review capacity. [LEARNING MODULE]\n- Measure merged changes versus rework, not activity. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-parallel-sessions-and-subagents"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. What sets the ceiling on parallel sessions? *Human review capacity.*\n2. Where does a subagent worktree branch from by default? *The default branch (`worktree.baseRef: \"head\"` changes it).*\n3. Do `-p` runs spawn agent teams? *No.*",
+          "sourceIds": [
+            "SRC-T78-parallel-sessions-and-subagents",
+            "SRC-DOC-cc-worktrees",
+            "SRC-DOC-agent-teams"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A team runs five parallel sessions on a refactor that renames a core interface used in 40 files. Conflicts are constant. What do you change?\n*Answer:* Do the interface rename first in one session and merge it, then fan out the dependent work by file area on worktrees rebased on that change.\n\n**Check 2.** Fleet telemetry shows sessions up 60% month over month, PRs flat and cost per merged PR up. What is the most likely diagnosis?\n*Answer:* Work is not reaching merge (review bottleneck, poor decomposition or rework), so add review capacity or reduce concurrency before adding sessions.",
+          "sourceIds": [
+            "SRC-T78-parallel-sessions-and-subagents",
+            "SRC-DOC-cc-monitoring"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D8-C02",
+      "domainId": "D8",
+      "order": 2,
+      "status": "validated",
+      "title": "Verification feedback loops when generation outpaces review",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Verification and AI Code Review Operations** starts from a fleet problem: **generation can outpace review**. [EXAM GUIDE] The first answer is to make each agent verify its own work before a human looks: give Claude a **feedback loop** it can run itself. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-EG-p08",
+            "SRC-T78-give-claude-a-feedback-loop"
+          ]
+        },
+        "whyItMatters": {
+          "body": "An agent that cannot check its work hands the checking to a reviewer, which is exactly the scarce resource. A loop that runs tests and fixes failures before the PR opens shifts defects left. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Single verification commands:** one command per check (`make test`, `make lint`) that Claude can run and read. [LEARNING MODULE]\n- **\"Verifying your work\" block in CLAUDE.md:** tells Claude which commands to run and when. [LEARNING MODULE]\n- **Quantifiable targets:** \"all tests pass, coverage does not drop, p95 under 200 ms\" instead of \"make it good\". [LEARNING MODULE]\n- **Failing test first** for bug fixes: reproduce, then fix. **Visual checks** (screenshots) for UI work. [LEARNING MODULE]\n- **Guard the oracle:** a hook that blocks edits to test files during a fix task, so Claude cannot \"pass\" by weakening tests. [LEARNING MODULE]\n- **Measures:** first-pass CI success rate, review time per PR, change failure rate. [LEARNING MODULE]\n- **Continuous evals in CI** apply the same idea to prompts and agents (D5). [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop",
+            "SRC-T34-continuous-evals-in-ci"
+          ]
+        },
+        "howItWorks": {
+          "body": "1. Put the commands and targets in CLAUDE.md. [LEARNING MODULE]\n2. For a bug: Claude writes a failing test, confirms it fails, fixes, confirms it passes. [LEARNING MODULE]\n3. A `PreToolUse` hook denies `Edit`/`Write` on `tests/**` while the task is a fix. [LEARNING MODULE]\n4. Only after the loop is green does the branch go to review. [LEARNING MODULE]\n5. Track first-pass CI success; if it falls, tighten the loop rather than adding reviewers. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop"
+          ]
+        },
+        "example": {
+          "body": "A hook script that blocks test-file edits during fix tasks (registered as a `PreToolUse` hook on `Edit|Write`):\n\n```python\n#!/usr/bin/env python3\nimport json, os, sys\nevt = json.load(sys.stdin)\npath = evt.get(\"tool_input\", {}).get(\"file_path\", \"\")\nif os.environ.get(\"TASK_KIND\") == \"fix\" and \"/tests/\" in path:\n    print(\"Fix tasks may not edit tests. Make the code pass the existing test.\", file=sys.stderr)\n    sys.exit(2)   # exit 2 blocks the call; stderr goes back to Claude\nsys.exit(0)\n```\n\n`TASK_KIND` is an illustrative variable set by the team's launcher. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop",
+            "SRC-T56-hooks-as-approval-gates"
+          ],
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "- Can Claude run the check itself? Then it belongs in the loop, not in review. [LEARNING MODULE]\n- Must it hold every time? Then enforce it with a hook, not a CLAUDE.md sentence (D7-C02). [LEARNING MODULE]\n- Is it judgment (design, readability)? Leave it to human or AI review (C03). [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop",
+            "SRC-T56-hooks-as-approval-gates"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- Longer loops cost tokens and wall time per task, but save reviewer time and failed CI runs. [EDUCATIONAL INFERENCE]\n- Blocking test edits prevents gaming but also blocks legitimate test fixes; scope the hook to fix tasks. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Agent-written PRs often fail CI on first run\" → add a runnable verification loop and measure first-pass CI success.\n- \"The agent made tests pass by changing the assertions\" → hook that blocks test edits during fixes; failing test first.\n\n[EDUCATIONAL INFERENCE] built on [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Answering a review backlog by adding reviewers instead of verification. [EDUCATIONAL INFERENCE]\n- Vague targets (\"improve performance\") that Claude cannot check. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Feedback loop = runnable commands + quantifiable targets + failing-test-first. [LEARNING MODULE]\n- Protect the test oracle with a hook during fixes. [LEARNING MODULE]\n- Measures: first-pass CI success, review time per PR, change failure rate. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. What does a bug-fix loop start with? *A failing test that reproduces the bug.*\n2. Which metric shows the loop works? *First-pass CI success.*",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** Reviewers say agent PRs are \"mostly right but always need a round of fixes\". Which change reduces review load most directly?\n*Answer:* Give Claude runnable verification commands and targets in CLAUDE.md so it fixes failures before opening the PR.\n\n**Check 2.** Why use a hook rather than a CLAUDE.md rule to stop test edits?\n*Answer:* CLAUDE.md is a request; a hook is enforced every time.",
+          "sourceIds": [
+            "SRC-T78-give-claude-a-feedback-loop",
+            "SRC-T56-hooks-as-approval-gates"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D8-C03",
+      "domainId": "D8",
+      "order": 3,
+      "status": "validated",
+      "title": "AI code review operations: shadow mode, calibration and merge gating",
+      "parts": {
+        "whatToKnow": {
+          "body": "The Exam Guide asks how to introduce **AI code review in shadow mode**, **calibrate it against human review before using it to gate merges**, and design **human oversight**. [EXAM GUIDE]\n\nTwo documented options: **managed Code Review** (Team/Enterprise, enabled by an Owner, runs on Anthropic infrastructure) and the open-source **claude-code-action** in your own GitHub Actions. [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-EG-p08",
+            "SRC-T78-github-actions-and-code-review",
+            "SRC-DOC-code-review"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "An AI reviewer that blocks merges before it is trusted either annoys engineers with false positives or creates false confidence. The docs warn that **a review with no findings doesn't mean your code is error-free**. [OFFICIAL ANTHROPIC DOCS] Calibration first, gating second. [EXAM GUIDE]",
+          "sourceIds": [
+            "SRC-DOC-code-review",
+            "SRC-EG-p08"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Managed Code Review pipeline:** Find (parallel agents) → Verify (filter false positives) → Rank (dedupe, severity) → Post (inline comments, summary, a check run). Read-only: it doesn't push, build or run code. Review levels **Quick / Standard (default) / Deep**, set by an Owner, overridable per repository. Not available with ZDR, HIPAA or CMEK. [OFFICIAL ANTHROPIC DOCS]\n- **By itself a review doesn't approve or block** a PR. [OFFICIAL ANTHROPIC DOCS] Severity counts in the check run can be used to gate merges through your own branch protection. [LEARNING MODULE]\n- **REVIEW.md** tunes what is flagged and is read from the base or default branch, **never from the PR's own changes**, so a PR can't rewrite its own review rules. [OFFICIAL ANTHROPIC DOCS] The tutorial's pattern: passes for Bugs, Security, and Compliance against `spec.md`/`plan.md`; \"Important\" versus Nit; at most 5 nits. [LEARNING MODULE]\n- **claude-code-action:** `@claude` in a comment can push a fix; managed Code Review doesn't push fixes (use `/code-review --fix` locally). [LEARNING MODULE]\n- **Separation of duties:** the agent that wrote the code can't approve it; branch protection still requires a code owner. [LEARNING MODULE]\n- **Learning loop:** repeated mistakes go into CLAUDE.md; findings are rated monthly. Measures: time to first review; defects caught before merge versus escaped. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-code-review",
+            "SRC-T78-ai-in-the-pr-review-loop",
+            "SRC-T78-github-actions-and-code-review"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "A staged rollout [EDUCATIONAL INFERENCE] using the documented controls:\n1. **Shadow:** enable review on a set of repositories; findings are comments only; no branch-protection rule uses the check.\n2. **Calibrate:** for each finding, record whether the human reviewer agreed (useful, nit, wrong). Track precision of \"Important\" findings and how many escaped defects the AI flagged but humans missed (and the reverse). The tutorial's monthly rating of findings is this step. [LEARNING MODULE]\n3. **Tune:** adjust REVIEW.md and the review level; add repeat mistakes to CLAUDE.md. [OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]\n4. **Gate narrowly:** once \"Important\" findings are reliably right, require zero unresolved Important findings via branch protection, while keeping a required human code-owner approval. [LEARNING MODULE]\n5. **Keep watching:** if precision drops after a model or level change, return to shadow for that repository.",
+          "sourceIds": [
+            "SRC-T78-ai-in-the-pr-review-loop",
+            "SRC-DOC-code-review"
+          ]
+        },
+        "example": {
+          "body": "A REVIEW.md in the default branch (the tutorial's structure):\n\n```yaml\n# REVIEW.md (shown as YAML-style outline for brevity)\npasses:\n  - Bugs: logic errors, null handling, off-by-one, concurrency\n  - Security: injection, authz checks, secrets in code\n  - Compliance: does the change match spec.md and plan.md?\nseverity:\n  Important: must fix before merge\n  Nit: style or naming; report at most 5\nnever_flag:\n  - generated files under gen/\n```\n\nThe real file is Markdown prose; the structure above mirrors the tutorial. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-ai-in-the-pr-review-loop",
+            "SRC-DOC-code-review"
+          ],
+          "language": "yaml"
+        },
+        "decisionFramework": {
+          "body": "| Need | Choose |\n|---|---|\n| Org-wide review with no CI maintenance, Team/Enterprise, no ZDR/HIPAA/CMEK requirement | Managed Code Review |\n| Custom prompts, your own runners or cloud provider, `@claude` fixes | claude-code-action |\n| ZDR or HIPAA environment | Not managed Code Review; use the action under your own controls |\n\n[OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-code-review",
+            "SRC-T78-github-actions-and-code-review"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Deep** reviews find more but cost and take more; use per-repository levels by criticality. [OFFICIAL ANTHROPIC DOCS]\n- **Gating early** speeds the payoff but risks blocking on false positives and teaching engineers to ignore findings. [EDUCATIONAL INFERENCE]\n- **Running on every push** gives fast feedback at higher cost than running on PR open or on request. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-code-review",
+            "SRC-T78-github-actions-and-code-review"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Roll out AI review without disrupting merges\" → shadow mode, then calibrate against human reviewers.\n- \"Can the AI reviewer approve the PR the agent wrote?\" → no; separation of duties and a required code owner.\n- \"A PR edits REVIEW.md to skip security checks\" → no effect; REVIEW.md is read from the base branch.\n\n[EDUCATIONAL INFERENCE] built on [LEARNING MODULE] and [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T78-ai-in-the-pr-review-loop",
+            "SRC-DOC-code-review"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Treating \"no findings\" as proof of correctness. [OFFICIAL ANTHROPIC DOCS]\n- Expecting managed Code Review to push fixes or run tests. [OFFICIAL ANTHROPIC DOCS]\n- Gating on all findings including nits. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-code-review"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Shadow → calibrate → tune → gate narrowly, with human code-owner approval kept. [EXAM GUIDE] [LEARNING MODULE]\n- Code Review is read-only, doesn't approve or block by itself, and isn't available with ZDR/HIPAA/CMEK. [OFFICIAL ANTHROPIC DOCS]\n- REVIEW.md comes from the base branch. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-EG-p08",
+            "SRC-T78-ai-in-the-pr-review-loop",
+            "SRC-DOC-code-review"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. Name the four Code Review stages. *Find, Verify, Rank, Post.*\n2. Which metric tells you the AI reviewer adds value? *Defects caught before merge versus escaped.*",
+          "sourceIds": [
+            "SRC-DOC-code-review",
+            "SRC-T78-ai-in-the-pr-review-loop"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** After two weeks in shadow mode, 70% of \"Important\" findings were confirmed by humans but nits were mostly ignored. What next?\n*Answer:* Tune REVIEW.md to cap or drop nits, keep calibrating Important findings, and gate only on unresolved Important findings once precision is stable, with human approval still required.\n\n**Check 2.** A healthcare team with HIPAA requirements wants managed Code Review. What do you tell them?\n*Answer:* It isn't available under HIPAA (or ZDR/CMEK); use claude-code-action under their own controls.",
+          "sourceIds": [
+            "SRC-DOC-code-review",
+            "SRC-T78-ai-in-the-pr-review-loop",
+            "SRC-T78-github-actions-and-code-review"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D8-C04",
+      "domainId": "D8",
+      "order": 4,
+      "status": "validated",
+      "title": "Unattended agent operations: scheduled, headless and goal-driven runs with checkpoints",
+      "parts": {
+        "whatToKnow": {
+          "body": "The Exam Guide's **Unattended and Event-Driven Agent Operations** covers **goal-driven, schedule-driven and event-driven** agents, with **checkpointing, notification and escalation** design. [EXAM GUIDE] This chapter covers goal- and schedule-driven runs and headless execution; C05 covers event-driven responders.",
+          "sourceIds": [
+            "SRC-EG-p08"
+          ]
+        },
+        "whyItMatters": {
+          "body": "Recurring work (dependency bumps, nightly triage, report generation) is where unattended agents pay off, but nobody is watching: the run must be bounded, resumable and able to stop and ask. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-scheduled-tasks-and-headless",
+            "SRC-T78-put-recurring-work-on-a-schedule"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Cloud scheduled tasks** (formerly \"routines\", research preview) bundle **prompt + repository + connectors + trigger**. Triggers: **cron (at most hourly)**, **HTTP POST**, or a **GitHub event**. Each run starts from a **fresh clone of the default branch** and pushes to a `claude/` branch. Create them at claude.ai/code/routines or with `/schedule`. [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]\n- **Headless `claude -p`:** loads the normal context (CLAUDE.md, hooks, MCP) unless you add **`--bare`**, which skips them and is recommended for scripted calls. `--output-format json` returns `total_cost_usd`; add `--json-schema` and the result lands in **`structured_output`** (absent if the run ended without valid output, so check it). `--resume <session_id>` continues a run. [OFFICIAL ANTHROPIC DOCS]\n- **Agent SDK** `query()` with allowed tools, system prompt and permission mode for programmatic agents. [LEARNING MODULE]\n- **Goal-driven:** `/goal <condition>` keeps working until an evaluator, which reads only the transcript, judges the condition met; `/goal clear` cancels. `/loop` runs fixed or self-paced; a fixed loop stops after 7 days. [LEARNING MODULE]\n- **Checkpointing:** Claude Code checkpoints let you rewind code and/or conversation (double-Esc). For unattended work, the durable checkpoints are git commits on the run's branch plus the session ID for `--resume`. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]\n- **Non-interactive permission:** nobody can answer an `ask`, so it is denied; pre-approve only what the run needs. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-scheduled-tasks-and-headless",
+            "SRC-DOC-scheduled-tasks",
+            "SRC-DOC-cc-headless",
+            "SRC-T78-steering-long-sessions",
+            "SRC-DOC-checkpointing",
+            "SRC-T56-hooks-as-approval-gates"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "Design for an unattended run [EDUCATIONAL INFERENCE] using documented features:\n1. **Bound it:** allowed tools only, `--max-turns`, a workflow timeout, a cost check on `total_cost_usd`.\n2. **Define done** as a checkable condition (`/goal`, or a JSON schema result).\n3. **Checkpoint** progress as commits to a `claude/` branch; record the session ID.\n4. **Notify** with a structured summary (what changed, what failed, cost) to the channel or issue.\n5. **Escalate** when it hits a gate (permission denied, failing test it may not edit, ambiguity): stop, write what it needs, and leave the branch for a human. Never widen its own permissions.",
+          "sourceIds": [
+            "SRC-DOC-cc-headless",
+            "SRC-T78-scheduled-tasks-and-headless",
+            "SRC-DOC-cc-github-actions"
+          ]
+        },
+        "example": {
+          "body": "A nightly headless run with a structured, checkable result:\n\n```shell\nclaude --bare -p \"Upgrade patch-level dependencies, run make test, commit to a claude/ branch. \\\nIf tests fail after one fix attempt, stop and explain.\" \\\n  --allowedTools \"Read,Edit,Bash(make test),Bash(git commit:*)\" \\\n  --output-format json \\\n  --json-schema '{\"type\":\"object\",\"properties\":{\"status\":{\"enum\":[\"done\",\"escalate\"]},\"summary\":{\"type\":\"string\"}},\"required\":[\"status\",\"summary\"]}' \\\n  > result.json\n\njq -e '.structured_output' result.json >/dev/null || echo \"No structured output: escalate\"\njq '.total_cost_usd' result.json\n```",
+          "sourceIds": [
+            "SRC-DOC-cc-headless"
+          ],
+          "language": "shell"
+        },
+        "decisionFramework": {
+          "body": "| Need | Choose |\n|---|---|\n| Recurring repo work in Anthropic's cloud, no CI setup | Cloud scheduled task |\n| Runs inside your CI with your runners and secrets | GitHub Actions with a `prompt` (cron supported) |\n| Script or service calling Claude Code | `claude -p --bare` or the Agent SDK |\n| Keep going until a condition holds, interactively | `/goal` |\n| Repeat a check on an interval in a session | `/loop` |\n\n[LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T78-scheduled-tasks-and-headless",
+            "SRC-DOC-cc-github-actions",
+            "SRC-DOC-cc-headless",
+            "SRC-T78-steering-long-sessions"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **`--bare`** is faster and more predictable but drops hooks and CLAUDE.md, so put any required policy in flags or settings. [OFFICIAL ANTHROPIC DOCS]\n- **Higher frequency** catches issues sooner but costs more; cloud schedules are at most hourly. [LEARNING MODULE]\n- **Self-paced loops** adapt but are less predictable in cost than fixed ones. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-cc-headless",
+            "SRC-T78-scheduled-tasks-and-headless"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Nightly job sometimes produces nothing parseable\" → `--json-schema` and check `structured_output` exists.\n- \"Scheduled run needs a decision nobody is there to make\" → escalate by notification and stop; `ask` is denied.\n- \"Run must not load untrusted repo hooks\" → `--bare`.\n\n[EDUCATIONAL INFERENCE] built on [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cc-headless"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Assuming a cloud scheduled task runs on your local checkout or current branch (fresh clone of the default branch). [LEARNING MODULE]\n- Assuming `-p` without `--bare` ignores the repo's hooks and MCP servers (it loads them, even in an untrusted folder). [OFFICIAL ANTHROPIC DOCS]\n- Scheduling a cloud task every 15 minutes (cron minimum is hourly). [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-scheduled-tasks-and-headless",
+            "SRC-DOC-cc-headless"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Scheduled task = prompt + repo + connectors + trigger; fresh clone; pushes to `claude/`. [LEARNING MODULE]\n- `--json-schema` → `structured_output`; `--bare` skips local context; `--resume` continues. [OFFICIAL ANTHROPIC DOCS]\n- Bound, checkpoint, notify, escalate. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T78-scheduled-tasks-and-headless",
+            "SRC-DOC-cc-headless"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. Three scheduled-task triggers? *Cron, HTTP POST, GitHub event.*\n2. What does the `/goal` evaluator read? *Only the transcript.*",
+          "sourceIds": [
+            "SRC-T78-scheduled-tasks-and-headless",
+            "SRC-T78-steering-long-sessions"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A weekly dependency-upgrade agent fails silently when tests break. Which design fixes it?\n*Answer:* Structured output with a status field, a check on `structured_output`, and a notification that escalates with the branch and failure when status is `escalate`.\n\n**Check 2.** Why might a `-p` script behave differently in two repositories with the same prompt?\n*Answer:* Without `--bare`, it loads each repository's CLAUDE.md, hooks and MCP servers.",
+          "sourceIds": [
+            "SRC-DOC-cc-headless"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D8-C05",
+      "domainId": "D8",
+      "order": 5,
+      "status": "validated",
+      "title": "Event-driven responders: CI/CD incident first response, notification and escalation",
+      "parts": {
+        "whatToKnow": {
+          "body": "**Event-driven** agents react to something happening: a failed CI run, an alert, a PR comment. The Exam Guide names **CI/CD incident first response** with notification and escalation. [EXAM GUIDE]",
+          "sourceIds": [
+            "SRC-EG-p08"
+          ]
+        },
+        "whyItMatters": {
+          "body": "First response is where minutes matter and humans are slowest (paging, context gathering). An agent can gather evidence and propose a fix, but production-changing actions such as rollback wait for human approval. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T56-triage-on-call-alerts-and-diagnose-incidents"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Triggers:** GitHub events and HTTP POST for scheduled tasks; GitHub workflow events for claude-code-action; a `prompt` input runs the action in automation mode on any GitHub event. [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]\n- **Claude Tag on-call:** Claude investigates the alert in the channel, posts findings, and **waits for human approval before rollback**. [LEARNING MODULE]\n- **Routines in Claude Tag:** set one up in a single message, shape it by replying to its first post; anyone in the channel can list, change or stop it; it survives its creator leaving. [LEARNING MODULE]\n- **Approval gates:** hooks or permission rules make destructive steps (deploy, rollback, migration) deterministic stops (D7-C02). [LEARNING MODULE]\n- **Action controls:** `--max-turns` in `claude_args`, workflow timeouts and GitHub concurrency controls bound cost and runaway runs. The workflow needs `id-token: write`. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T78-scheduled-tasks-and-headless",
+            "SRC-DOC-cc-github-actions",
+            "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+            "SRC-T56-claude-tag-admin-guide",
+            "SRC-T56-hooks-as-approval-gates"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "A first-response flow [EDUCATIONAL INFERENCE] built from [LEARNING MODULE] steps:\n1. CI fails or an alert fires → event triggers the agent with the run ID or alert payload.\n2. Agent reads logs, recent commits and dashboards (read-only tools).\n3. Posts a triage note: likely cause, blast radius, evidence, proposed action.\n4. **Escalation rules:** page a human if severity is high, confidence is low, or the proposed action is destructive; otherwise open a fix PR on a `claude/` branch.\n5. Rollback or deploy happens only after a named human approves.\n6. Afterwards, feed the incident into the postmortem and learning loop (D4).",
+          "sourceIds": [
+            "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+            "SRC-T12-ci-cd-integration-and-deployment"
+          ]
+        },
+        "example": {
+          "body": "A GitHub Actions job that triages a failed CI workflow and comments, with cost bounds:\n\n```yaml\non:\n  workflow_run:\n    workflows: [\"CI\"]\n    types: [completed]\npermissions:\n  contents: read\n  issues: write\n  actions: read\n  id-token: write\nconcurrency: { group: ci-triage-${{ github.event.workflow_run.head_branch }}, cancel-in-progress: true }\njobs:\n  triage:\n    if: ${{ github.event.workflow_run.conclusion == 'failure' }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      - uses: anthropics/claude-code-action@v1\n        with:\n          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}\n          prompt: |\n            CI run ${{ github.event.workflow_run.id }} failed. Read its logs, find the likely cause,\n            and open an issue with evidence and a proposed fix. Do not push or re-run deploys.\n          claude_args: \"--max-turns 8\"\n```\n\nTool permissions (via `--allowedTools` in `claude_args`) must be granted for any API access the prompt needs. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cc-github-actions"
+          ],
+          "language": "yaml",
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "decisionFramework": {
+          "body": "- **Read-only investigation:** let the agent act alone. [LEARNING MODULE]\n- **Reversible, low-risk change (fix PR):** agent acts; humans review the PR. [LEARNING MODULE]\n- **Production-changing (rollback, deploy, data):** human approval gate. [LEARNING MODULE]\n- **Low confidence or high severity:** escalate to on-call with evidence. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+            "SRC-T56-hooks-as-approval-gates"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- Auto-remediation shortens recovery but risks compounding an incident; approval adds minutes but keeps a human accountable. [EDUCATIONAL INFERENCE]\n- Triggering on every failure can flood channels; dedupe by branch with concurrency groups. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cc-github-actions"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Agent should roll back production on alert\" → it proposes; a human approves.\n- \"Triage bot runs many times for the same failing branch\" → concurrency group with cancel-in-progress.\n\n[EDUCATIONAL INFERENCE] built on [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+            "SRC-DOC-cc-github-actions"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Giving the responder write access to production \"to save time\". [LEARNING MODULE]\n- Forgetting `id-token: write` in the workflow permissions. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+            "SRC-DOC-cc-github-actions"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Event-driven = trigger + read-only investigation + notification + human-gated action. [LEARNING MODULE]\n- Bound runs with `--max-turns`, timeouts and concurrency. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+            "SRC-DOC-cc-github-actions"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. Who approves a rollback proposed by the on-call agent? *A human.*\n2. Who can stop a routine in a Claude Tag channel? *Anyone in the channel.*",
+          "sourceIds": [
+            "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+            "SRC-T56-claude-tag-admin-guide"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A CI responder opened 30 duplicate issues for one flaky test overnight. Which two changes help?\n*Answer:* A concurrency group per branch with cancel-in-progress, and dedupe logic that comments on an existing open issue instead of opening a new one.\n\n**Check 2.** The on-call agent is 90% sure a deploy caused an outage. What should it do?\n*Answer:* Post evidence and a proposed rollback, page the on-call human, and wait for approval.",
+          "sourceIds": [
+            "SRC-DOC-cc-github-actions",
+            "SRC-T56-triage-on-call-alerts-and-diagnose-incidents"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D8-C06",
+      "domainId": "D8",
+      "order": 6,
+      "status": "validated",
+      "title": "Organization-wide configuration: managed settings, MCP allowlists, telemetry, gateways and governance",
+      "parts": {
+        "whatToKnow": {
+          "body": "**Organization-Wide Coding Agent Configuration**: **managed settings and policies**, **MCP allowlists**, **telemetry**, **gateway routing**, and **governance** with a quality and safety bar for sharing prompts, Skills and MCP servers. [EXAM GUIDE]",
+          "sourceIds": [
+            "SRC-EG-p08"
+          ]
+        },
+        "whyItMatters": {
+          "body": "At fleet scale, per-developer configuration drifts. Managed settings give one enforced policy; nothing in a developer's own files or `--settings` overrides a managed key. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cc-settings"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Precedence, highest first:** managed → command line → local project → shared project → user. A few security keys keep their stricter value from a lower level. [OFFICIAL ANTHROPIC DOCS]\n- **Delivery:** `managed-settings.json` in the system directory (`/Library/Application Support/ClaudeCode/`, `/etc/claude-code/`, `C:\\Program Files\\ClaudeCode\\`), MDM/OS policy, or **server-managed settings** from the claude.ai admin console. Only server-managed settings reach cloud sessions. Check with `/status` (Setting sources). [OFFICIAL ANTHROPIC DOCS]\n- **Locks:** `allowManagedPermissionRulesOnly` (ignore user/project allow rules and `--allowedTools`), `allowManagedHooksOnly`, `permissions.disableBypassPermissionsMode`. Developers can add list entries unless the matching `allowManaged*Only` lock is set. [OFFICIAL ANTHROPIC DOCS]\n- **MCP allowlists:** `allowedMcpServers` (restriction allowlist), `deniedMcpServers` (entries from any admin source apply), `allowManagedMcpServersOnly` lock; managed servers via `managed-mcp.json` or `managedMcpServers`. Entries match by `serverUrl` (wildcards allowed), `serverCommand` or `serverName`; **a `serverName` entry is not a security control** because users choose the label, so enforce with URL or command entries. Unset = nothing blocked; `[]` = nothing allowed. An invalid `allowedMcpServers` value is enforced as an empty allowlist until fixed. [OFFICIAL ANTHROPIC DOCS]\n- **Telemetry:** OpenTelemetry metrics and events; tool, skill and MCP names are redacted unless `OTEL_LOG_TOOL_DETAILS=1`. [OFFICIAL ANTHROPIC DOCS]\n- **Gateway routing:** an LLM gateway centralizes credentials, usage attribution, cost controls, audit logging and provider switching. Rollout: deploy → per-developer credentials → distribute via managed settings → verify. `allowedProviders: [\"customEndpoint\"]` with `ANTHROPIC_BASE_URL` makes the gateway the only destination. Anthropic doesn't endorse or audit third-party gateways, and an out-of-date gateway can break features. [OFFICIAL ANTHROPIC DOCS]\n- **Governance of customizations:** four distribution controls (Owner provisioning, skill sharing, share with groups, Publishing: Off / Requires review / Open) and three postures: **open build with reviewed spread, centralized, fully open**. Loosening later is easy; tightening is the move to make deliberately. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cc-settings",
+            "SRC-DOC-cc-managed-settings",
+            "SRC-DOC-cc-managed-mcp",
+            "SRC-DOC-cc-monitoring",
+            "SRC-DOC-llm-gateway",
+            "SRC-T78-governing-customizations"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "1. **Decide what to enforce** (deny rules, bypass off, hook and MCP locks, model list). [OFFICIAL ANTHROPIC DOCS]\n2. **Deliver** via server-managed settings (reaches cloud sessions) and/or MDM/file. [OFFICIAL ANTHROPIC DOCS]\n3. **Route** traffic through the gateway with per-developer credentials. [OFFICIAL ANTHROPIC DOCS]\n4. **Export telemetry** to your backend and verify `claude_code.session.count` arrives. [OFFICIAL ANTHROPIC DOCS]\n5. **Govern sharing:** pick a posture; require review before Skills, plugins or MCP servers are published org-wide. [LEARNING MODULE]\n6. **Quality and safety bar for shared assets** [EDUCATIONAL INFERENCE]: an owner, a clear description, least-privilege tools, evals or example runs, a security review for anything with network or write access, and a version history.",
+          "sourceIds": [
+            "SRC-DOC-cc-managed-settings",
+            "SRC-DOC-llm-gateway",
+            "SRC-DOC-cc-monitoring",
+            "SRC-T78-governing-customizations",
+            "SRC-T12-sharing-skills"
+          ]
+        },
+        "example": {
+          "body": "A managed policy that locks permissions and MCP servers and routes through a gateway (values illustrative):\n\n```json\n{\n  \"permissions\": {\n    \"deny\": [\"Read(./.env)\", \"Read(./secrets/**)\"],\n    \"disableBypassPermissionsMode\": \"disable\"\n  },\n  \"allowManagedPermissionRulesOnly\": true,\n  \"allowManagedHooksOnly\": true,\n  \"allowManagedMcpServersOnly\": true,\n  \"allowedMcpServers\": [\n    { \"serverUrl\": \"https://mcp.github.example.com/*\" },\n    { \"serverCommand\": [\"npx\", \"-y\", \"@acme/jira-mcp\"] }\n  ],\n  \"allowedProviders\": [\"customEndpoint\"],\n  \"env\": {\n    \"ANTHROPIC_BASE_URL\": \"https://llm-gateway.internal.example.com\",\n    \"CLAUDE_CODE_ENABLE_TELEMETRY\": \"1\"\n  }\n}\n```\n\nCheck exact key shapes against the settings reference before deploying. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cc-managed-settings",
+            "SRC-DOC-cc-managed-mcp",
+            "SRC-DOC-llm-gateway",
+            "SRC-DOC-cc-monitoring"
+          ],
+          "language": "json",
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "decisionFramework": {
+          "body": "| Goal | Control |\n|---|---|\n| Rule must hold on every machine | Managed settings (not CLAUDE.md or project settings) |\n| Policy must reach cloud sessions | Server-managed settings |\n| Only approved MCP servers | `allowedMcpServers` (URL or command entries) + `allowManagedMcpServersOnly` |\n| Central keys, attribution, budgets, provider choice | LLM gateway + `allowedProviders` |\n| Fast spread of useful Skills with a safety check | \"Open build with reviewed spread\" posture |\n\n[OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cc-managed-settings",
+            "SRC-DOC-llm-gateway",
+            "SRC-T78-governing-customizations"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Strict locks** stop drift but also block legitimate local needs; host-supplied allow rules are dropped under `allowManagedPermissionRulesOnly`. [OFFICIAL ANTHROPIC DOCS]\n- **Gateways** add control and a dependency you must keep updated. [OFFICIAL ANTHROPIC DOCS]\n- **Centralized publishing** is safe but slow; fully open is fast but unreviewed. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cc-managed-settings",
+            "SRC-DOC-llm-gateway",
+            "SRC-T78-governing-customizations"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Developers keep adding an unapproved MCP server\" → managed `allowedMcpServers` plus the `allowManagedMcpServersOnly` lock.\n- \"Policy works on laptops but not in cloud sessions\" → it was delivered by file/MDM; use server-managed settings.\n- \"Need per-team cost attribution across providers\" → gateway with per-developer credentials, plus telemetry.\n\n[EDUCATIONAL INFERENCE] built on [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cc-managed-settings",
+            "SRC-DOC-llm-gateway"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Believing a project `.claude/settings.json` can override managed policy. [OFFICIAL ANTHROPIC DOCS]\n- Assuming a local `managed-settings.json` reaches cloud sessions. [OFFICIAL ANTHROPIC DOCS]\n- Assuming Anthropic certifies third-party gateways. [OFFICIAL ANTHROPIC DOCS]\n- Allowlisting MCP servers by `serverName`: any server can be labelled `github`. [OFFICIAL ANTHROPIC DOCS]\n- Opening publishing fully on day one; tightening later is the hard direction. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cc-settings",
+            "SRC-DOC-llm-gateway",
+            "SRC-T78-governing-customizations",
+            "SRC-DOC-cc-managed-mcp"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Managed > CLI > local > project > user. [OFFICIAL ANTHROPIC DOCS]\n- Lists merge unless the `allowManaged*Only` lock is on. [OFFICIAL ANTHROPIC DOCS]\n- Gateway rollout: deploy, credentials, distribute via managed settings, verify. [OFFICIAL ANTHROPIC DOCS]\n- Three governance postures; loosen freely, tighten deliberately. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cc-settings",
+            "SRC-DOC-cc-managed-settings",
+            "SRC-DOC-llm-gateway",
+            "SRC-T78-governing-customizations"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. Which delivery reaches cloud sessions? *Server-managed settings.*\n2. What happens if `allowedMcpServers` is invalid? *Treated as an empty allowlist until fixed.*",
+          "sourceIds": [
+            "SRC-DOC-cc-managed-settings"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** Security wants no engineer to run Claude Code in bypass mode or add their own hooks. Which keys?\n*Answer:* Managed `permissions.disableBypassPermissionsMode` and `allowManagedHooksOnly`.\n\n**Check 2.** The platform team wants Skills to spread quickly but with a review step before they go org-wide. Which posture?\n*Answer:* Open build with reviewed spread (Publishing: Requires review).",
+          "sourceIds": [
+            "SRC-DOC-cc-managed-settings",
+            "SRC-T78-governing-customizations"
+          ]
+        }
+      }
+    }
+  ]
+}

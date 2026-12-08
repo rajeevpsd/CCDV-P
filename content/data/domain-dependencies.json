@@ -1,0 +1,80 @@
+{
+  "learningOrder": [
+    "D1",
+    "D2",
+    "D3",
+    "D5",
+    "D4",
+    "D7",
+    "D6",
+    "D8"
+  ],
+  "dependencies": [
+    {
+      "from": "D1",
+      "to": "D2",
+      "kind": "prerequisite",
+      "reason": "Tool loops and context patterns underpin integration and retrieval design."
+    },
+    {
+      "from": "D1",
+      "to": "D7",
+      "kind": "prerequisite",
+      "reason": "Agent tool access defines the attack surface guardrails protect."
+    },
+    {
+      "from": "D1",
+      "to": "D8",
+      "kind": "prerequisite",
+      "reason": "Subagents and orchestration underpin coding-agent fleets."
+    },
+    {
+      "from": "D1",
+      "to": "D6",
+      "kind": "prerequisite",
+      "reason": "Context and caching architecture drive cost and latency."
+    },
+    {
+      "from": "D2",
+      "to": "D4",
+      "kind": "prerequisite",
+      "reason": "Error classes, stop reasons and retrieval stages are needed to diagnose failures."
+    },
+    {
+      "from": "D2",
+      "to": "D6",
+      "kind": "reinforces",
+      "reason": "Batch and rate-limit strategy shape cost economics."
+    },
+    {
+      "from": "D3",
+      "to": "D4",
+      "kind": "prerequisite",
+      "reason": "Traces and alerts are the evidence for diagnosis and incident response."
+    },
+    {
+      "from": "D3",
+      "to": "D5",
+      "kind": "reinforces",
+      "reason": "Production signals feed online evaluation."
+    },
+    {
+      "from": "D5",
+      "to": "D4",
+      "kind": "reinforces",
+      "reason": "Incidents become regression evals."
+    },
+    {
+      "from": "D5",
+      "to": "D8",
+      "kind": "prerequisite",
+      "reason": "Calibrating AI code review mirrors judge calibration."
+    },
+    {
+      "from": "D7",
+      "to": "D8",
+      "kind": "reinforces",
+      "reason": "Managed settings and hooks govern coding-agent fleets."
+    }
+  ]
+}

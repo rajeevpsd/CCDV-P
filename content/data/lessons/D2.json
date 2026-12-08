@@ -1,0 +1,799 @@
+{
+  "chapters": [
+    {
+      "id": "D2-C01",
+      "domainId": "D2",
+      "order": 1,
+      "status": "validated",
+      "title": "Reliability engineering: error classes, retries, backoff and circuit breakers",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Reliability Engineering for Claude Services**: evaluating and applying resilience patterns for production Claude integrations, including retry and backoff design, circuit breakers, graceful degradation, and cross-model, cross-region, and cross-platform fallbacks that distinguish rate limits from safety refusals from context-window stops while respecting per-platform feature parity. [EXAM GUIDE] This chapter covers the HTTP error side; D2-C02 covers stop reasons and fallbacks.\n\nThe API's error classes [OFFICIAL ANTHROPIC DOCS]:\n\n| Status | Type | Retry? |\n| --- | --- | --- |\n| 400 | `invalid_request_error` (also returned when you hit a spend limit **you** set) | No: fix the request |\n| 401 / 403 | `authentication_error` / `permission_error` | No: fix credentials or access |\n| 409 | `conflict_error` | Yes, after resolving the conflict |\n| 413 | `request_too_large` (Messages API max 128 MB) | No: shrink the request |\n| 429 | `rate_limit_error` (rate limit **or** tier spend cap) | Rate limit: yes, honour `retry-after`. Spend cap: no |\n| 500 | `api_error` | Yes, unless `x-should-retry: false` |\n| 504 | `timeout_error` | Yes; use streaming for long requests |\n| 529 | `overloaded_error` | Yes, with backoff |",
+          "sourceIds": [
+            "SRC-EG-p05",
+            "SRC-DOC-api-errors"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "Retrying the wrong error class is expensive and can make an outage worse. A tier spend-cap 429 has **no `retry-after` header and keeps failing until access resumes**, so a naive retry loop burns time and log volume for nothing. A 529 during high traffic across all users is exactly the moment when synchronized retries from thousands of workers create a thundering herd. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE for the thundering-herd point]",
+          "sourceIds": [
+            "SRC-DOC-api-errors",
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **SDK retry defaults:** up to 2 retries (3 attempts). The SDK follows `x-should-retry` when present; otherwise it retries connection errors, timeouts, and 408, 409, 429 and 5xx. Wait time follows `retry-after` if present, otherwise exponential backoff from 0.5 to 8 seconds. Set `max_retries` (`maxRetries` in TypeScript); `0` disables retries. [OFFICIAL ANTHROPIC DOCS]\n- **Errors in a stream:** an error can arrive after a 200 response has started streaming; the SDK does **not** retry it. [OFFICIAL ANTHROPIC DOCS]\n- **Error codes:** `error.details.error_code` distinguishes causes inside one type, e.g. `enforced_spend_limit_reached` on a 429. Unknown or missing code → handle by type or status. [OFFICIAL ANTHROPIC DOCS]\n- **Request ID:** every error carries a `request_id` for support and tracing. [OFFICIAL ANTHROPIC DOCS]\n- **Circuit breaker:** after N consecutive failures to a dependency, stop calling it for a cool-down period, then let a probe through. **Graceful degradation:** serve a reduced but safe experience (cached answer, smaller model, queue for later, human handoff) when the primary path is down. [EDUCATIONAL INFERENCE: standard resilience patterns; the Anthropic docs do not prescribe specific breaker settings]",
+          "sourceIds": [
+            "SRC-DOC-api-errors"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "A production call path usually has three layers:\n\n1. **Per-request retry** (SDK or your code): bounded attempts, jittered exponential backoff, `retry-after` honoured, `x-should-retry: false` respected. [OFFICIAL ANTHROPIC DOCS]\n2. **Per-dependency circuit breaker:** counts failures across requests to one model/region/platform. Open → stop sending, fail fast to the fallback. Half-open → one probe. [EDUCATIONAL INFERENCE]\n3. **Fallback / degradation:** another model, region or platform (D2-C02), a cached or simplified response, or a queue. [EDUCATIONAL INFERENCE]\n\nWhat to classify before retrying:\n- Spend-cap 429 (`enforced_spend_limit_reached`, no `retry-after`) → stop and alert; it will not clear by itself until the month resets or the limit is raised. [OFFICIAL ANTHROPIC DOCS]\n- Your own spend limit → **400**, message starts \"You have reached your specified API usage limits\". Not retryable. [OFFICIAL ANTHROPIC DOCS]\n- Rate-limit 429 with `retry-after` → wait that long. [OFFICIAL ANTHROPIC DOCS]\n- 529 → back off; consider a breaker and fallback.",
+          "sourceIds": [
+            "SRC-DOC-api-errors",
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "example": {
+          "body": "A retry wrapper that classifies errors before retrying, plus a minimal circuit breaker. Python; exception classes per the Anthropic Python SDK docs as verified.\n\n```python\nimport random, time\nimport anthropic\n\nclient = anthropic.Anthropic(max_retries=0)   # we own retry policy here\n\nclass Breaker:\n    def __init__(self, threshold=5, cooldown=30.0):\n        self.fails, self.threshold, self.cooldown, self.opened_at = 0, threshold, cooldown, None\n    def allow(self):\n        return self.opened_at is None or time.monotonic() - self.opened_at > self.cooldown\n    def record(self, ok):\n        self.fails = 0 if ok else self.fails + 1\n        if ok: self.opened_at = None\n        elif self.fails >= self.threshold: self.opened_at = time.monotonic()\n\nbreaker = Breaker()\n\ndef create_with_policy(max_attempts=4, **kw):\n    for attempt in range(max_attempts):\n        if not breaker.allow():\n            raise RuntimeError(\"circuit open: use fallback\")\n        try:\n            msg = client.messages.create(**kw)\n            breaker.record(True)\n            return msg\n        except anthropic.EnforcedSpendLimitReachedError:\n            raise                                # spend cap: never retry, alert a human\n        except (anthropic.BadRequestError, anthropic.AuthenticationError,\n                anthropic.PermissionDeniedError):\n            raise                                # caller bug or config problem\n        except anthropic.APIStatusError as e:\n            if e.response.headers.get(\"x-should-retry\") == \"false\":\n                raise\n            breaker.record(False)\n            wait = e.response.headers.get(\"retry-after\")\n            delay = float(wait) if wait else min(8.0, 0.5 * 2 ** attempt) * random.uniform(0.5, 1.0)\n            time.sleep(delay)\n        except anthropic.APIConnectionError:\n            breaker.record(False)\n            time.sleep(min(8.0, 0.5 * 2 ** attempt) * random.uniform(0.5, 1.0))\n    raise RuntimeError(\"retries exhausted: use fallback\")\n```\n\n`EnforcedSpendLimitReachedError` is caught before the broader classes because a class also catches its subclasses. [OFFICIAL ANTHROPIC DOCS] The breaker thresholds are illustrative. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-api-errors"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08",
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "1. **Is it retryable at all?** 4xx other than 408/409/429 → no. `x-should-retry: false` → no. Spend cap → no.\n2. **How long to wait?** `retry-after` if present; otherwise jittered exponential backoff with a cap.\n3. **How many times?** Bound attempts per request **and** total retry budget per time window, so retries cannot multiply load.\n4. **When to stop calling this dependency?** Circuit breaker on consecutive failures or error rate.\n5. **What does the user get meanwhile?** Fallback model/region/platform, cached answer, queue, or honest \"try again later\".\n\nSteps 1-2 follow the docs [OFFICIAL ANTHROPIC DOCS]; steps 3-5 are standard practice [EDUCATIONAL INFERENCE].",
+          "sourceIds": [
+            "SRC-DOC-api-errors"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **SDK retries vs your own:** SDK defaults are sensible and header-aware; your own layer adds breakers, budgets and metrics. Don't stack both without lowering one, or attempts multiply.\n- **Aggressive vs conservative backoff:** faster recovery vs less load during incidents.\n- **Fail fast vs wait:** breakers cut latency for users during outages but may route traffic away from a dependency that has already recovered until the probe succeeds.\n\n[EDUCATIONAL INFERENCE grounded in the SDK retry behaviour documented by Anthropic]",
+          "sourceIds": [
+            "SRC-DOC-api-errors"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"429 with no `retry-after`, keeps failing\" → spend cap; stop retrying, raise limit or wait for reset.\n- \"400 saying 'You have reached your specified API usage limits'\" → your own org/workspace spend limit.\n- \"Retries amplify load during a 529 incident\" → jitter, bounded retry budget, circuit breaker.\n- \"Errors appear mid-stream and are not retried\" → SDK doesn't retry stream errors; handle explicitly.\n- \"Long requests time out\" → streaming.",
+          "sourceIds": [
+            "SRC-DOC-api-errors",
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Treating every 429 as \"wait and retry\". [OFFICIAL ANTHROPIC DOCS]\n- Retrying 400s. They will fail identically.\n- Parsing human-readable error messages in code; use type, status and `error_code`. [OFFICIAL ANTHROPIC DOCS]\n- Doubling retries: SDK `max_retries=2` inside your own 4-attempt loop gives up to 12 calls. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-api-errors"
+          ]
+        },
+        "mustRemember": {
+          "body": "- SDK: 2 retries by default, backoff 0.5-8 s, honours `retry-after` and `x-should-retry`.\n- Retries by default: connection errors, timeouts, 408, 409, 429, 5xx.\n- Spend cap → 429 + `enforced_spend_limit_reached`, no `retry-after`. Own spend limit → 400.\n- 529 = overloaded; 504 = timeout; 413 = too large (128 MB Messages API).\n- Stream errors after 200 are not retried by the SDK.",
+          "sourceIds": [
+            "SRC-DOC-api-errors",
+            "SRC-DOC-rate-limits"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Which header tells the SDK not to retry? *`x-should-retry: false`.*\n2. What distinguishes a spend-cap 429 from a rate-limit 429? *`error.details.error_code` = `enforced_spend_limit_reached`, and no `retry-after`.*\n3. Default SDK backoff range? *0.5 to 8 seconds.*",
+          "sourceIds": [
+            "SRC-DOC-api-errors"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** On the 28th of the month every request returns 429 without a `retry-after` header. Your retry loop runs all night. Diagnosis and fix?\n*Answer:* The tier's monthly spend cap was reached. Stop retrying on `enforced_spend_limit_reached`, alert, and request a higher limit; access otherwise resumes at 00:00 UTC on the 1st.\n\n**Check 2.** During a 529 spike, p99 latency triples because every worker retries immediately. Two changes?\n*Answer:* Add jittered exponential backoff with a retry budget, and a circuit breaker that fails fast to a fallback or degraded response.",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-api-errors"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D2-C02",
+      "domainId": "D2",
+      "order": 2,
+      "status": "validated",
+      "title": "Stop reasons and fallbacks: refusals, context-window stops, and platform parity",
+      "parts": {
+        "whatToKnow": {
+          "body": "The Exam Guide asks you to build fallbacks that **distinguish rate limits from safety refusals from context-window stops**. [EXAM GUIDE] These arrive differently:\n\n| Situation | How it arrives | Right response |\n| --- | --- | --- |\n| Rate limit / overload | HTTP 429 / 529 error | Back off, retry, or route elsewhere (D2-C01) |\n| Safety refusal | **HTTP 200**, `stop_reason: \"refusal\"`, `stop_details.category` | Retry on a fallback model (or change the prompt for `reasoning_extraction`) |\n| Context window full | HTTP 200, `stop_reason: \"model_context_window_exceeded\"` | Treat as truncated; reduce context |\n| Output budget hit | HTTP 200, `stop_reason: \"max_tokens\"` | Raise `max_tokens` or continue |\n| Server-tool loop limit | HTTP 200, `stop_reason: \"pause_turn\"` | Send content back unchanged to continue (default limit 10 iterations) |\n\n[OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-EG-p05",
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-refusals-fallback"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "A system that checks only HTTP status will treat a refusal or a truncated answer as success, because both are 200 responses. A system that sends refusals through its rate-limit retry path will retry the same request on the same model and get the same refusal. And a fallback to another platform can silently lose a feature the request depends on. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-refusals-fallback"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Refusal categories** (`stop_details.category`): `cyber`, `bio`, `frontier_llm`, `reasoning_extraction`, `general_harms`, or `null`. `explanation` is display text, not stable for parsing. A refusal can come before output or mid-stream; discard any partial output. [OFFICIAL ANTHROPIC DOCS]\n- **`reasoning_extraction`:** caused by prompts that ask the model to write its internal reasoning into the output (scratchpad tags, a `reasoning` JSON field). Fix the prompt rather than switching models; use summarized thinking instead. [OFFICIAL ANTHROPIC DOCS]\n- **Three fallback approaches** [OFFICIAL ANTHROPIC DOCS]:\n  - *Server-side fallback* (beta, Claude API and Google Cloud Anthropic-managed): `fallbacks: \"default\"` or a list of up to three models, with beta header `server-side-fallback-2026-07-01`.\n  - *Client-side SDK middleware:* any platform.\n  - *Manual retry* with fallback credit, for raw HTTP or custom logic.\n- **Only refusals trigger server-side fallback.** Rate limits, overloads and server errors on the requested model are returned as-is. [OFFICIAL ANTHROPIC DOCS]\n- **Billing:** refusals before output are billed for `bio`, `frontier_llm`, `reasoning_extraction` (as of the docs' Sept 2026 note); mid-stream refusals bill what was streamed. Fallback credit offsets the fallback's cache miss. [OFFICIAL ANTHROPIC DOCS]\n- **Thinking blocks are tied to the model that produced them.** On some model switches (router or fallback), the API drops them without an error. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-refusals-fallback",
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-opus-5-5-migration"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "**Server-side fallback response:** the top-level `model` field reports which model served the turn; a `fallback` content block marks the hand-off (`from`, `to`, `trigger`); `usage.iterations` records each attempt (`message` for decliners, `fallback_message` for the server). If a fallback model is rate-limited or overloaded, the API returns the preceding refusal and `stop_details.recommended_model` names a model to try directly. [OFFICIAL ANTHROPIC DOCS]\n\n**Cross-region and cross-platform fallback** must respect feature parity [OFFICIAL ANTHROPIC DOCS]:\n- Claude Models on Google Cloud (Anthropic managed) uses Google OAuth tokens, **not API keys**; MCP tunnels are not available there.\n- Claude Models on Google Cloud (Google managed) puts the model in the endpoint URL and `anthropic_version` in the body; the `ant` CLI doesn't support it.\n- Web search is not offered on every cloud platform. Server-side refusal fallback is beta only on the Claude API and Google Cloud (Anthropic managed).\n- Rate limits are shared across `inference_geo` values (`us` and `global` draw from one pool), so switching geo does not buy extra rate-limit capacity on the first-party API.\n\nA fallback target must be qualified for every feature the request uses; otherwise the fallback fails, or quietly behaves differently. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-refusals-fallback",
+            "SRC-DOC-gcp-anthropic-managed",
+            "SRC-DOC-gcp-google-managed",
+            "SRC-DOC-web-search-tool",
+            "SRC-DOC-rate-limits",
+            "SRC-T12-web-search-answers-from-the-sites-you-trust"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "example": {
+          "body": "Route by stop reason first, then by HTTP error. TypeScript, server-side fallback in default mode.\n\n```typescript\nimport Anthropic from \"@anthropic-ai/sdk\";\nconst client = new Anthropic();\n\nexport async function answer(messages: Anthropic.Beta.BetaMessageParam[]) {\n  const res = await client.beta.messages.create({\n    model: \"claude-opus-5-5\",\n    max_tokens: 8000,\n    messages,\n    fallbacks: \"default\",                          // retry refusals on Anthropic's recommended model\n    betas: [\"server-side-fallback-2026-07-01\"],\n  });\n\n  switch (res.stop_reason) {\n    case \"end_turn\":\n      return { text: textOf(res), servedBy: res.model };\n    case \"refusal\": {\n      const cat = res.stop_details?.category;\n      if (cat === \"reasoning_extraction\") return fixPrompt(messages);   // don't switch models\n      return { refused: true, category: cat, retryOn: res.stop_details?.recommended_model };\n    }\n    case \"max_tokens\":\n    case \"model_context_window_exceeded\":\n      return { text: textOf(res), truncated: true };                    // never present as complete\n    case \"pause_turn\":\n      return answer([...messages, { role: \"assistant\", content: res.content }]);\n    default:\n      return { text: textOf(res) };\n  }\n}\nconst textOf = (m: Anthropic.Beta.BetaMessage) =>\n  m.content.filter(b => b.type === \"text\").map(b => (b as any).text).join(\"\");\n```\n\nBlocks are read by `type`, never by position, because responses can start with thinking blocks. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-refusals-fallback",
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-opus-5-5-migration"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08",
+          "language": "typescript"
+        },
+        "decisionFramework": {
+          "body": "1. Check `stop_reason` on **every** 200 response.\n2. `refusal` → category? `reasoning_extraction` → fix prompt. Otherwise → fallback model (server-side where available, SDK middleware elsewhere).\n3. `max_tokens` / `model_context_window_exceeded` → mark truncated; raise budget, continue, or cut context (D1-C06).\n4. HTTP 429/529/5xx → retry/breaker/route (D2-C01). These **don't** trigger refusal fallback.\n5. Before adding any cross-model or cross-platform target: list the features the request uses and confirm each is supported there; re-run evals on the fallback model.\n\n[OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE for step 5]",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-refusals-fallback"
+          ]
+        },
+        "tradeOffs": {
+          "body": "| Approach | For | Against |\n| --- | --- | --- |\n| Server-side fallback (`\"default\"`) | One call; Anthropic picks per-category targets; fallback credit applied | Beta; limited platforms; you don't choose the model |\n| Server-side named list | You control qualified models | You maintain the list; up to three |\n| SDK middleware | Works on any platform | Extra round trip from client |\n| Manual retry | Full control | You must apply fallback credit and handle thinking-block compatibility |\n\n[OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-refusals-fallback"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Response is 200 but empty or partial; logs show no error\" → check `stop_reason`.\n- \"Refusals on a security-research workload\" → category `cyber`; fallback model, or the Cyber Verification Program for legitimate security work.\n- \"Refusals after adding a `<thinking>` scratchpad to the prompt\" → `reasoning_extraction`; change the prompt.\n- \"Fallback to another cloud broke the MCP step\" → feature parity.\n- \"Server-side fallback didn't help with 529s\" → it only handles refusals.",
+          "sourceIds": [
+            "SRC-DOC-refusals-fallback",
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-DOC-gcp-anthropic-managed"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Retrying a refusal on the same model. [OFFICIAL ANTHROPIC DOCS]\n- Presenting `max_tokens` or `model_context_window_exceeded` output as a complete answer. [OFFICIAL ANTHROPIC DOCS]\n- Parsing `stop_details.explanation`. [OFFICIAL ANTHROPIC DOCS]\n- Assuming a different `inference_geo` gives more rate-limit capacity. [OFFICIAL ANTHROPIC DOCS]\n- Assuming API keys work on Google Cloud (Anthropic managed). [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-refusals-fallback",
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-gcp-anthropic-managed"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Refusal = HTTP 200 + `stop_reason: \"refusal\"` + `stop_details.category`.\n- Categories: cyber, bio, frontier_llm, reasoning_extraction, general_harms (or null).\n- Server-side fallback: `fallbacks`, beta `server-side-fallback-2026-07-01`, up to 3 named models; refusals only.\n- `pause_turn` default server-tool limit: 10 iterations.\n- Google Cloud (Anthropic managed): OAuth, no API keys, no MCP tunnels.",
+          "sourceIds": [
+            "SRC-DOC-refusals-fallback",
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-gcp-anthropic-managed"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. What HTTP status does a refusal use? *200.*\n2. Which refusal category should not be fixed by switching models? *`reasoning_extraction`.*\n3. Where do you see which model served a fallback turn? *Top-level `model` and `usage.iterations`.*",
+          "sourceIds": [
+            "SRC-DOC-refusals-fallback"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A support bot built on Claude Opus 5.5 returns blank answers for ~0.5% of chats. HTTP logs are all 200. What do you check, and what's the likely fix?\n*Answer:* `stop_reason`. If it is `refusal`, add fallback (server-side `fallbacks` or SDK middleware) and handle the category; if `max_tokens`, raise the budget.\n\n**Check 2.** Your DR plan fails over from the Claude API to Google Cloud (Anthropic managed). Name two things that must change in the client.\n*Answer:* Authenticate with Google OAuth instead of API keys, and avoid features not supported there (e.g. MCP tunnels); also verify any beta features you rely on.",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-refusals-fallback",
+            "SRC-DOC-gcp-anthropic-managed"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D2-C03",
+      "domainId": "D2",
+      "order": 3,
+      "status": "validated",
+      "title": "Scale and throughput: rate limits, backpressure and multi-tenant quotas",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Scale and Throughput Management**: analyzing rate-limit strategy, queueing and backpressure, batch pipeline design, multi-tenant quota and isolation, and capacity planning for high-volume Claude workloads, and identifying whether rate limits, token throughput, or batch economics is the binding constraint. [EXAM GUIDE] Batch design is in D2-C04.\n\nKey rate-limit facts [OFFICIAL ANTHROPIC DOCS]:\n- Limits are per **organization**, per model class, measured as **RPM**, **ITPM** (input tokens/min) and **OTPM** (output tokens/min). Exceeding any one returns 429.\n- Enforcement uses a **token bucket**: capacity refills continuously, and limits can apply over shorter intervals (60 RPM may be enforced as 1 per second).\n- **Cache-aware ITPM:** `cache_read_input_tokens` do **not** count toward ITPM; `input_tokens` and `cache_creation_input_tokens` do. With an 80% cache hit rate, a 2M ITPM limit can process ~10M total input tokens per minute.\n- **OTPM** counts actual tokens generated; `max_tokens` doesn't factor in.\n- **Ramp limits** cap how fast usage can grow; a sudden surge can return 429 even under your ITPM/OTPM.\n- **Workspaces** can have lower limits than the org, to protect other workspaces; org-wide limits always apply.",
+          "sourceIds": [
+            "SRC-EG-p05",
+            "SRC-DOC-rate-limits"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "The binding constraint decides the fix. Raising a tier doesn't help if a single workspace's cap is the bottleneck; caching doesn't help if you're RPM-bound with tiny prompts; batch doesn't help a chat UI. Diagnosing which constraint binds is explicitly tested. [EXAM GUIDE]",
+          "sourceIds": [
+            "SRC-EG-p05"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Response headers:** `anthropic-ratelimit-requests-*`, `-input-tokens-*`, `-output-tokens-*`, each with `limit`, `remaining`, `reset` (RFC 3339). The `tokens-*` headers show the most restrictive limit in effect (e.g. a workspace limit). [OFFICIAL ANTHROPIC DOCS]\n- **Queueing and backpressure:** put requests on a queue, admit them at a rate under the limit, and push back (reject, defer, or degrade) when the queue grows, instead of letting callers hammer the API. [EDUCATIONAL INFERENCE]\n- **Per-tenant fairness:** per-tenant token buckets or weighted fair queues stop one tenant starving others; map large tenants or products to their own **workspace** with its own limits and spend limit for hard isolation. [OFFICIAL ANTHROPIC DOCS for workspaces] [EDUCATIONAL INFERENCE for fair queuing]\n- **Separate pools:** Message Batches, Managed Agents, Files API and fast mode each have their own limits, separate from Messages API limits. [OFFICIAL ANTHROPIC DOCS]\n- **Monitoring:** the Console Usage page charts hourly max uncached ITPM vs limit, cache rate, and OTPM vs limit. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-rate-limits"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "**Identify the binding constraint:**\n\n| Evidence | Binding constraint | Lever |\n| --- | --- | --- |\n| 429s, `requests-remaining` hits 0, small prompts | RPM | Fewer, larger requests; batch; request higher tier |\n| 429s, `input-tokens-remaining` hits 0, low cache rate | ITPM | Prompt caching (cache reads don't count); trim context |\n| 429s, output tokens at limit | OTPM | Shorter outputs, lower effort, split work over time |\n| 429s right after a traffic jump, under limits | Ramp limit | Ramp traffic gradually |\n| One product's 429s, others fine | Workspace limit | Rebalance workspace limits |\n| Throughput fine, cost too high, latency tolerant | Batch economics | Message Batches (50% off) |\n\n[OFFICIAL ANTHROPIC DOCS] for the mechanics; the table layout is an [EDUCATIONAL INFERENCE].\n\n**Capacity planning:** estimate peak RPM, ITPM (uncached portion only) and OTPM per model, add headroom, compare with tier limits, plan ramp-up, and reserve workspace limits for critical tenants. [EDUCATIONAL INFERENCE built on the documented limit types]",
+          "sourceIds": [
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "example": {
+          "body": "A per-tenant admission controller that reads rate-limit headers and applies backpressure. TypeScript, simplified.\n\n```typescript\ntype Bucket = { tokens: number; capacity: number; refillPerSec: number; last: number };\nconst buckets = new Map<string, Bucket>();      // one per tenant, sized from its share of ITPM\n\nfunction take(tenant: string, cost: number): boolean {\n  const b = buckets.get(tenant)!;\n  const now = Date.now() / 1000;\n  b.tokens = Math.min(b.capacity, b.tokens + (now - b.last) * b.refillPerSec);\n  b.last = now;\n  if (b.tokens < cost) return false;\n  b.tokens -= cost;\n  return true;\n}\n\nexport async function submit(tenant: string, req: Req, estUncachedInput: number) {\n  if (!take(tenant, estUncachedInput)) {\n    return { status: 429, retryAfterSec: 2, reason: \"tenant quota\" };  // push back to the caller\n  }\n  const { data, response } = await client.messages.create(req).withResponse();\n  const remaining = Number(response.headers.get(\"anthropic-ratelimit-input-tokens-remaining\"));\n  if (remaining < 50_000) globalAdmission.slowDown();               // org-wide pressure signal\n  return { status: 200, data };\n}\n```\n\nAdmission costs use the **uncached** input estimate, because cache reads don't count toward ITPM. [OFFICIAL ANTHROPIC DOCS] The bucket logic is illustrative. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-rate-limits"
+          ],
+          "language": "typescript"
+        },
+        "decisionFramework": {
+          "body": "1. Read the headers and Console charts: which limit hits zero first?\n2. Is the workload latency-tolerant? → batch (D2-C04).\n3. Is the prompt repetitive? → cache it; ITPM headroom grows with cache hit rate.\n4. Is one tenant or product dominating? → per-tenant buckets; separate workspace limits.\n5. Is the spike sudden? → ramp gradually; queue.\n6. Still short? → request a higher tier, after the above.",
+          "sourceIds": [
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Queue and wait** vs **reject fast:** queues smooth spikes but add latency and memory; rejection keeps latency predictable but needs caller retries.\n- **Workspace isolation** gives hard guarantees but can strand unused capacity; shared pools are efficient but noisy.\n- **Bigger requests** cut RPM but raise per-request latency and blast radius.\n\n[EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Hit ITPM limit; 85% of each prompt is the same system prompt and docs\" → prompt caching.\n- \"429s minutes after launch, usage below limits\" → ramp limits.\n- \"Tenant A's burst causes Tenant B's errors\" → per-tenant quotas / separate workspaces.\n- \"Nightly scoring of 2M records, results needed by morning\" → batch.\n- \"Raised `max_tokens`; worried about OTPM\" → OTPM counts actual output, not `max_tokens`.",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Counting cached reads toward ITPM in capacity plans. [OFFICIAL ANTHROPIC DOCS]\n- Assuming workspace limits can add up to more than the org's. Org limits always apply. [OFFICIAL ANTHROPIC DOCS]\n- Treating a limit as a guaranteed minimum. Limits are maxima. [OFFICIAL ANTHROPIC DOCS]\n- Using `input_tokens` alone as total input when caching is on. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "mustRemember": {
+          "body": "- RPM, ITPM, OTPM; per org, per model class; token bucket.\n- Cache reads don't count toward ITPM.\n- OTPM ignores `max_tokens`.\n- Ramp limits can 429 below your limits.\n- Workspace limits ≤ org; org limits always apply.\n- Batches, Managed Agents, Files and fast mode have separate limits.",
+          "sourceIds": [
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. Which input-token field doesn't count toward ITPM? *`cache_read_input_tokens`.*\n2. Algorithm used for rate limiting? *Token bucket.*\n3. How do you isolate a noisy product's usage? *Its own workspace with lower limits (plus per-tenant queues).*",
+          "sourceIds": [
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A document-Q&A service hits its ITPM limit. Each request has a 60k-token shared corpus and a 200-token question. What single change most raises throughput?\n*Answer:* Cache the shared corpus. Cache reads don't count toward ITPM, so effective throughput rises with the hit rate.\n\n**Check 2.** After a marketing launch, 429s appear although dashboards show usage at 40% of ITPM. Cause?\n*Answer:* Ramp limits on a sharp increase; ramp traffic gradually and queue.",
+          "sourceIds": [
+            "SRC-DOC-rate-limits"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D2-C04",
+      "domainId": "D2",
+      "order": 4,
+      "status": "validated",
+      "title": "Batch pipeline design and batch economics",
+      "parts": {
+        "whatToKnow": {
+          "body": "Part of **Scale and Throughput Management** is batch pipeline design and recognising when **batch economics** is the binding constraint. [EXAM GUIDE]\n\nMessage Batches API facts [OFFICIAL ANTHROPIC DOCS]:\n- **50% discount** on all usage (input, output, special tokens) vs standard prices.\n- Up to **100,000 requests or 256 MB** per batch, whichever comes first.\n- Most batches finish **within 1 hour**; results are available when all requests finish or after **24 hours**; batches that don't finish in 24 hours **expire**.\n- Results are downloadable for **29 days**.\n- Results come back as `.jsonl` **in any order**; match them by `custom_id` (1-64 chars, `^[a-zA-Z0-9_-]{1,64}$`).\n- Each result is `succeeded`, `errored`, `canceled` or `expired`; you aren't billed for errored, canceled or expired requests.\n- Prompt caching works with batches and the discounts stack; because batches can take longer than 5 minutes, consider the **1-hour cache**.\n- Batches have their own rate limits (e.g. a cap on batch requests in the processing queue) and are scoped to a workspace.",
+          "sourceIds": [
+            "SRC-EG-p05",
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-rate-limits"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "For latency-tolerant bulk work (evaluations, classification of backlogs, nightly enrichment, content moderation queues) batch halves the bill and keeps that traffic out of your interactive rate limits. Misusing it, for user-facing requests, or ignoring expiry and partial failures, creates silent gaps in data. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Idempotent `custom_id`:** derive it from the business key (e.g. `invoice-2026-11-00042`) so reruns and dedup are trivial. [EDUCATIONAL INFERENCE]\n- **Partial failure handling:** collect `errored` and `expired` results and resubmit them in a follow-up batch. [EDUCATIONAL INFERENCE built on documented result types]\n- **Not supported in a batch:** `stream: true` (results are one file) and `max_tokens: 0` cache pre-warming. [OFFICIAL ANTHROPIC DOCS]\n- **Spend overshoot:** due to high throughput, batches may go slightly over a workspace spend limit. [OFFICIAL ANTHROPIC DOCS]\n- **API version:** batch results use the API version of the request that created the batch. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "howItWorks": {
+          "body": "1. Build requests, each with a unique `custom_id` and normal Messages params.\n2. Create the batch (respect the 100k / 256 MB limits; shard larger jobs).\n3. Poll status (or schedule a check) until processing ends.\n4. Stream results from `results_url`; route by `custom_id` and result type.\n5. Resubmit `errored`/`expired`; alert on persistent errors.\n6. Record cost and turnaround per batch for capacity and cost planning.\n\n[OFFICIAL ANTHROPIC DOCS] for steps 1-4; steps 5-6 [EDUCATIONAL INFERENCE].",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "example": {
+          "body": "Submit, wait, and reconcile a batch with retries for failed items. Python.\n\n```python\nimport time, anthropic\nclient = anthropic.Anthropic()\n\ndef run_batch(items: dict[str, str]) -> dict[str, str]:\n    reqs = [{\"custom_id\": cid,\n             \"params\": {\"model\": \"claude-haiku-5-5\", \"max_tokens\": 300,\n                        \"system\": [{\"type\": \"text\", \"text\": RUBRIC,\n                                    \"cache_control\": {\"type\": \"ephemeral\", \"ttl\": \"1h\"}}],\n                        \"messages\": [{\"role\": \"user\", \"content\": text}]}}\n            for cid, text in items.items()]\n    batch = client.messages.batches.create(requests=reqs)\n    while client.messages.batches.retrieve(batch.id).processing_status != \"ended\":\n        time.sleep(60)\n\n    done, retry = {}, {}\n    for r in client.messages.batches.results(batch.id):          # any order: key by custom_id\n        if r.result.type == \"succeeded\":\n            done[r.custom_id] = \"\".join(b.text for b in r.result.message.content if b.type == \"text\")\n        elif r.result.type in (\"errored\", \"expired\"):\n            retry[r.custom_id] = items[r.custom_id]\n    if retry:\n        done |= run_batch(retry)                                   # bounded in real code\n    return done\n```\n\nThe shared rubric uses a 1-hour cache because batch processing can exceed 5 minutes. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-prompt-caching"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08",
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "Use batch when **all** hold: results can wait (up to 24 h); requests are independent; volume is large enough that 50% savings matter. Keep real-time for user-facing, interactive or multi-turn tool loops that need each answer before the next step. Prefer caching + batch for shared context. Shard beyond 100k requests or 256 MB.",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "tradeOffs": {
+          "body": "| Option | Cost | Latency | Notes |\n| --- | --- | --- | --- |\n| Real-time Messages API | Full price | Seconds | Uses interactive rate limits |\n| Message Batches | 50% off | Usually < 1 h, up to 24 h | Own limits; results unordered; expiry risk |\n| Batch + 1-hour cache | Stacked savings | Same as batch | Best for shared prompts |\n\n[OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Nightly\", \"backlog\", \"evaluate 50k transcripts\", \"results by morning\" → batch.\n- \"Results don't line up with inputs\" → match on `custom_id`.\n- \"Some items missing after 24 h\" → expired; resubmit.\n- \"Batch costs higher than expected with shared prompt\" → add caching with 1-hour TTL.",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Assuming results return in input order. [OFFICIAL ANTHROPIC DOCS]\n- Using batch for chat or tool loops. [EDUCATIONAL INFERENCE]\n- Forgetting the 29-day result retention. [OFFICIAL ANTHROPIC DOCS]\n- Relying on the 5-minute cache TTL for batches. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "mustRemember": {
+          "body": "- 50% discount; 100k requests or 256 MB per batch.\n- Most < 1 h; expire at 24 h; results kept 29 days.\n- Unordered results; `custom_id` is the join key.\n- Not billed for errored/canceled/expired.\n- Caching stacks; prefer 1-hour TTL.",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Batch discount? *50%.*\n2. Max requests per batch? *100,000 (or 256 MB).*\n3. What happens at 24 hours? *Unfinished requests expire.*",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** You classify 400k support tickets weekly with the same 6k-token rubric. Design?\n*Answer:* Shard into ≥4 batches of ≤100k, cache the rubric with a 1-hour TTL, key by ticket ID as `custom_id`, and resubmit errored/expired items.\n\n**Check 2.** Why might your workspace spend limit be exceeded slightly during a large batch?\n*Answer:* High-throughput concurrent processing can overshoot the workspace limit; the docs warn about this.",
+          "sourceIds": [
+            "SRC-DOC-batch-processing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D2-C05",
+      "domainId": "D2",
+      "order": 5,
+      "status": "validated",
+      "title": "Production MCP: remote servers, authentication, tool scoping and versioning",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Production MCP and Change Management** (first half): applying production MCP operation to MCP server deployments, including remote MCP deployment and authentication, tool and schema versioning, platform-specific configuration parity and gateway/routing architectures. [EXAM GUIDE]\n\nWhy MCP: tools are for **your** systems (you own the code); skills are for **your processes**; MCP is for **other people's services**, where the provider maintains the integration and updates its server when its API changes. [LEARNING MODULE]\n\n**MCP connector (Messages API)** [OFFICIAL ANTHROPIC DOCS]:\n- Declare servers in `mcp_servers` (`type: \"url\"`, `url` must be `https://`, unique `name`, optional `authorization_token`) and enable them with an `mcp_toolset` entry in `tools` (`mcp_server_name`, `default_config`, per-tool `configs`, `cache_control`).\n- Current beta header `mcp-client-2025-11-20`; the older `mcp-client-2025-04-04` is deprecated.\n- Only **tool calls** from the MCP spec are supported. The server must be publicly reachable over HTTP (Streamable HTTP or SSE); **local STDIO servers can't be connected directly**.\n- **Managed Agents:** MCP servers are declared on the agent; each session supplies credentials by referencing a **vault**, so secrets stay out of the agent definition. MCP toolsets default to `always_ask`.",
+          "sourceIds": [
+            "SRC-EG-p05",
+            "SRC-T56-mcp",
+            "SRC-DOC-mcp-connector",
+            "SRC-DOC-ma-permission-policies"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "MCP moves integration maintenance to the provider, but it also moves **change** to the provider: a server can add, rename or change tools without your release process. In production you need to control which tools are exposed, how credentials flow, and how a server change is detected before it breaks an agent. [LEARNING MODULE] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T56-mcp"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Allowlist pattern:** `default_config: {\"enabled\": false}` plus `configs` enabling only named tools, e.g. Slack `search_messages` and `list_channels` (read-only). [LEARNING MODULE]\n- **Per-environment servers:** an allow rule in Claude Code names the server and tool, not arguments, so one MCP server **per environment** (dev/staging/prod) is what lets an allowlist tell environments apart. Each CI job holds only its environment's token. [LEARNING MODULE]\n- **Least-privilege credentials:** short-lived, scoped tokens; no standing production credentials in agent jobs. [LEARNING MODULE]\n- **Connectors (Claude apps):** three gates must all be open: organization, role, member. Write and delete tools can be set to Always allow / Needs approval / Blocked; Claude inherits the member's own permissions in the source system. Enterprise-managed authorization (EMA) provisions access via the IdP. [LEARNING MODULE]\n- **Tool and schema versioning:** pin server URLs/versions where the provider offers them, snapshot the tool list and schemas you approved, and diff them on a schedule or at startup. [EDUCATIONAL INFERENCE: the sources don't define an MCP versioning scheme]\n- **Gateway / routing:** a central MCP gateway or proxy can enforce auth, allowlists, logging and rate limits across servers and route per tenant or environment. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T56-mcp",
+            "SRC-T12-ci-cd-integration-and-deployment",
+            "SRC-T56-connectors"
+          ]
+        },
+        "howItWorks": {
+          "body": "**Request flow with the MCP connector:** Claude introspects the server's tool list, picks a tool when the user's request maps to a tool's described capability, and the API calls the server; it does not call an MCP tool for general-knowledge questions about the service. You never write the tool schemas. [OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]\n\n**Platform parity:** check MCP support per platform. Claude Models on Google Cloud (Anthropic managed) supports the MCP connector (beta) but not MCP tunnels; capabilities differ across Bedrock, Foundry and Google-managed endpoints, so a cross-platform fallback must be tested with the same MCP configuration. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]\n\n**Change detection loop (recommended practice):** fetch tools/list → hash names + schemas → compare with approved snapshot → on drift, block new tools by default, alert the owner, run the agent's eval suite against the new schema, then approve. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-mcp-connector",
+            "SRC-T56-mcp",
+            "SRC-DOC-gcp-anthropic-managed"
+          ]
+        },
+        "example": {
+          "body": "A read-only Linear + Slack configuration with explicit allowlists. Python, MCP connector beta as verified.\n\n```python\nimport os, anthropic\nclient = anthropic.Anthropic()\n\nresp = client.beta.messages.create(\n    model=\"claude-sonnet-5-5\",\n    max_tokens=2048,\n    betas=[\"mcp-client-2025-11-20\"],\n    mcp_servers=[\n        {\"type\": \"url\", \"url\": \"https://mcp.linear.app/mcp\", \"name\": \"linear\",\n         \"authorization_token\": os.environ[\"LINEAR_MCP_TOKEN\"]},\n        {\"type\": \"url\", \"url\": os.environ[\"SLACK_MCP_URL\"], \"name\": \"slack\",\n         \"authorization_token\": os.environ[\"SLACK_MCP_TOKEN\"]},\n    ],\n    tools=[\n        {\"type\": \"mcp_toolset\", \"mcp_server_name\": \"linear\",\n         \"default_config\": {\"enabled\": False},\n         \"configs\": {\"search_issues\": {\"enabled\": True}, \"get_issue\": {\"enabled\": True}}},\n        {\"type\": \"mcp_toolset\", \"mcp_server_name\": \"slack\",\n         \"default_config\": {\"enabled\": False},\n         \"configs\": {\"search_messages\": {\"enabled\": True}, \"list_channels\": {\"enabled\": True}}},\n    ],\n    messages=[{\"role\": \"user\", \"content\": \"What's blocking the 4.2 release?\"}],\n)\n```\n\nThe Linear tool names here are illustrative; take real names from the server's tool list. Tokens come from the environment, never source code. [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T56-mcp",
+            "SRC-DOC-mcp-connector"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08",
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "- Your internal system → custom tool (you own it). Third-party service with a maintained server → MCP. A procedure → skill. [LEARNING MODULE]\n- Local STDIO server needed from the API → expose it over HTTPS first (or use a client-side MCP helper). [OFFICIAL ANTHROPIC DOCS]\n- Start every server **read-only**; grant write per tool with the risk owner's sign-off. [LEARNING MODULE]\n- Separate servers or credentials per environment; production writes behind a gate. [LEARNING MODULE]\n- Pin and diff tool schemas; treat a server change like a dependency upgrade. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T56-mcp",
+            "SRC-DOC-mcp-connector",
+            "SRC-T56-connectors",
+            "SRC-T12-ci-cd-integration-and-deployment"
+          ]
+        },
+        "tradeOffs": {
+          "body": "| Choice | For | Against |\n| --- | --- | --- |\n| Provider-hosted MCP server | No wrapper to maintain | Provider controls changes and uptime |\n| Your own wrapper tool | Full control, stable schema | You maintain it forever |\n| All tools enabled | Maximum capability | More context, more write risk |\n| Allowlisted tools | Least privilege, smaller context | Must update list when needs change |\n| Central MCP gateway | One place for auth, logs, policy | Extra hop and component to operate |\n\n[LEARNING MODULE] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T56-mcp"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Connect the API directly to a local STDIO MCP server\" → not supported; expose over HTTPS.\n- \"Agent posted to Slack although it only needed to search\" → allowlist read-only tools.\n- \"Allowlist can't distinguish staging from prod deploys\" → one MCP server per environment.\n- \"Secrets in the agent definition\" → Managed Agents vaults.\n- \"Provider renamed a tool; agent broke overnight\" → schema snapshot and diff before rollout.",
+          "sourceIds": [
+            "SRC-DOC-mcp-connector",
+            "SRC-T56-mcp",
+            "SRC-T12-ci-cd-integration-and-deployment"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Expecting MCP resources and prompts via the connector. Only tool calls are supported. [OFFICIAL ANTHROPIC DOCS]\n- Using the deprecated `mcp-client-2025-04-04` header from old examples. [OFFICIAL ANTHROPIC DOCS]\n- Forgetting connectors inherit the member's own source-system permissions. [LEARNING MODULE]\n- Granting write to every group by default. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-mcp-connector",
+            "SRC-T56-connectors"
+          ]
+        },
+        "mustRemember": {
+          "body": "- `mcp_servers` + `mcp_toolset`; beta `mcp-client-2025-11-20`.\n- HTTPS only; Streamable HTTP or SSE; no direct STDIO.\n- Tool calls only.\n- Allowlist: `default_config.enabled=false` + `configs`.\n- Managed Agents: credentials via vaults; MCP toolsets default `always_ask`.",
+          "sourceIds": [
+            "SRC-DOC-mcp-connector",
+            "SRC-T56-mcp",
+            "SRC-DOC-ma-permission-policies"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Tools vs skills vs MCP? *Your systems / your processes / other people's services.*\n2. Which MCP spec feature does the connector support? *Tool calls.*\n3. Three connector gates? *Organization, role, member.*",
+          "sourceIds": [
+            "SRC-T56-mcp",
+            "SRC-DOC-mcp-connector",
+            "SRC-T56-connectors"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A team wants the agent to read Jira but never create or edit issues. How?\n*Answer:* Disable all tools by default in the `mcp_toolset` and enable only the read tools in `configs`.\n\n**Check 2.** After a provider update, an agent starts calling a new `bulk_close_issues` tool. What process would have prevented it?\n*Answer:* Default-deny allowlisting plus a schema snapshot/diff gate, so new tools stay disabled until reviewed and tested.",
+          "sourceIds": [
+            "SRC-T56-mcp"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D2-C06",
+      "domainId": "D2",
+      "order": 6,
+      "status": "validated",
+      "title": "Change management: model migrations, prompt versioning and progressive rollout",
+      "parts": {
+        "whatToKnow": {
+          "body": "The rest of **Production MCP and Change Management**: model version migrations and prompt updates, including migration testing against breaking behaviour changes, prompt versioning, and progressive rollout with rollback. [EXAM GUIDE]\n\nModel migrations can contain **breaking API changes**, not only behaviour changes. The Claude Opus 5.5 migration guide is a good example [OFFICIAL ANTHROPIC DOCS]:\n- Model ID `claude-opus-5-5`, no date suffix (cloud platforms use their own IDs).\n- **Adaptive thinking is always on**; `thinking: {\"type\": \"disabled\"}` and manual budgets are rejected. Depth is controlled with `effort`, default **`medium`** (Opus 5's default was `high`).\n- `tool_choice` `any` / named tool is **rejected**; use `auto` plus strict tool use or structured outputs.\n- `temperature`, `top_p`, `top_k` must be omitted; assistant **prefill is rejected**.\n- Responses can **start with thinking blocks**, so code reading `content[0].text` breaks; `max_tokens` covers thinking plus text.\n- Handle `stop_reason: \"refusal\"`; re-baseline cost and latency at the chosen effort.",
+          "sourceIds": [
+            "SRC-EG-p05",
+            "SRC-DOC-opus-5-5-migration"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "A model upgrade can break parsing (thinking blocks first), reject requests (prefill, sampling params, forced tool choice), change cost and latency (effort defaults, tokenization), and change behaviour. Prompt edits can do the same. Without versioning, evals and staged rollout, these surface as production incidents. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Pinned model IDs:** use explicit IDs (e.g. `claude-sonnet-5-5`) in production, not a moving alias, so upgrades are deliberate. [OFFICIAL ANTHROPIC DOCS for IDs] [EDUCATIONAL INFERENCE for the policy]\n- **Prompt versioning:** treat system prompts, tool descriptions and skills as versioned artifacts (Git, semantic version, changelog, owner sign-off). [LEARNING MODULE: skills are version-controlled with owner sign-off] [EDUCATIONAL INFERENCE]\n- **Migration test suite:** golden inputs + automated graders run against old and new model/prompt; compare quality, refusal rate, cost and latency (D5). [EDUCATIONAL INFERENCE]\n- **Progressive rollout:** shadow traffic → small canary percentage → staged increases, with automatic rollback on SLO breach. [EDUCATIONAL INFERENCE]\n- **Rollback must be rehearsed:** in the tutorials, rollback is \"the most rehearsed path in the pipeline\", a single command exercised regularly in staging. [LEARNING MODULE]\n- **Instruction updates mid-conversation:** rebuilding history to change instructions can cause 400s and cache misses on newer models; use mid-conversation system messages. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-models-overview",
+            "SRC-T12-ci-cd-integration-and-deployment",
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-DOC-mid-conversation-system"
+          ]
+        },
+        "howItWorks": {
+          "body": "**A migration runbook:**\n1. Read the migration guide; list breaking request changes and new response shapes.\n2. Update code: model ID, remove rejected params, read blocks by `type`, pass thinking blocks back unmodified in tool loops, handle refusals.\n3. Run the eval suite on old vs new at several effort levels; compare quality, cost, latency, refusal rate.\n4. Shadow or canary a small share of traffic; watch SLOs and cost per task.\n5. Ramp up in stages; keep the old configuration deployable for instant rollback.\n6. Remove the old path only after a stable period.\n\nSteps 1-2 follow the Anthropic migration guide [OFFICIAL ANTHROPIC DOCS]; steps 3-6 are [EDUCATIONAL INFERENCE] aligned with the tutorial's rehearsed-rollback guidance [LEARNING MODULE].\n\nFor **Managed Agents**, migration is usually only the agent's `model` field, and agent versions can be pinned. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-T12-ci-cd-integration-and-deployment"
+          ]
+        },
+        "example": {
+          "body": "A config-driven router that canaries a new model + prompt version and rolls back automatically. TypeScript.\n\n```typescript\ntype Variant = { model: string; promptVersion: string; effort: \"low\" | \"medium\" | \"high\" };\n\nconst STABLE: Variant = { model: \"claude-sonnet-5-5\", promptVersion: \"support@3.4.0\", effort: \"high\" };\nconst CANARY: Variant = { model: \"claude-opus-5-5\",   promptVersion: \"support@3.5.0\", effort: \"medium\" };\nlet canaryShare = Number(process.env.CANARY_SHARE ?? \"0.05\");     // 5%\n\nexport function pick(userId: string): Variant {\n  return hash(userId) % 1000 < canaryShare * 1000 ? CANARY : STABLE;   // sticky per user\n}\n\nexport function onMetrics(m: { variant: \"canary\" | \"stable\"; errorRate: number; p95Ms: number; graderScore: number }) {\n  if (m.variant === \"canary\" && (m.errorRate > 0.02 || m.graderScore < 0.85)) {\n    canaryShare = 0;                                                   // instant rollback\n    alert(`Canary rolled back: ${JSON.stringify(m)}`);\n  }\n}\n```\n\nEach response is tagged with variant, model and prompt version so evals, cost and incidents can be attributed. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration"
+          ],
+          "language": "typescript"
+        },
+        "decisionFramework": {
+          "body": "- **Breaking API change in the new model?** → code changes and tests before any traffic.\n- **Behaviour change only?** → evals plus canary.\n- **High-risk domain (finance, health)?** → shadow first, human review of diffs, slower ramp.\n- **Prompt change?** → same pipeline as code: version, eval, canary, rollback.\n- **Rollback path untested?** → don't ship.",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-T12-ci-cd-integration-and-deployment"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Shadow traffic** finds regressions with zero user impact but doubles cost during the test.\n- **Canary** is cheaper but exposes some users.\n- **Big-bang switch** is simple but every regression hits everyone.\n- **Pinning** gives stability but you must schedule upgrades before deprecations.\n\n[EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"After upgrading, code crashes reading `content[0].text`\" → thinking blocks first; read by type.\n- \"400 errors after upgrade on requests with prefill / temperature / forced tool\" → removed parameters.\n- \"Costs changed after upgrade with no code change\" → effort default and tokenization; re-baseline.\n- \"Need to change the prompt for 10% of users safely\" → versioned prompt + canary + rollback.",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Testing only quality, not cost, latency and refusal rate. [OFFICIAL ANTHROPIC DOCS]\n- Carrying an effort setting tuned for an older model; run a fresh effort sweep. [OFFICIAL ANTHROPIC DOCS]\n- Using a floating alias in production. [EDUCATIONAL INFERENCE]\n- Rollback that has never been exercised. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-T12-ci-cd-integration-and-deployment"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Opus 5.5: adaptive thinking always on; effort default `medium`; no prefill, no sampling params, no forced `tool_choice`.\n- Read content blocks by `type`; pass thinking blocks back unmodified.\n- Re-baseline cost/latency; fresh effort sweep.\n- Version prompts like code; canary; rehearsed rollback.",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-T12-ci-cd-integration-and-deployment"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Default effort on Opus 5.5? *`medium`.*\n2. What replaces `tool_choice: any` on Opus 5.5? *`auto` plus strict tool use or structured outputs.*\n3. Most rehearsed path in an AI-native pipeline? *Rollback.*",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-T12-ci-cd-integration-and-deployment"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A team upgrades from Opus 4.6 to Opus 5.5 by changing only the model ID. Name three things likely to break.\n*Answer:* Requests with `temperature`/`top_p`, prefill, or `thinking` budgets are rejected; code reading `content[0]` as text breaks on thinking blocks; cost/latency shift with effort and tokenization.\n\n**Check 2.** Describe a safe rollout for a new system-prompt version.\n*Answer:* Version it, run the eval suite against the current version, canary a small sticky share, monitor quality/cost/errors, ramp in stages, and keep instant rollback.",
+          "sourceIds": [
+            "SRC-DOC-opus-5-5-migration"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D2-C07",
+      "domainId": "D2",
+      "order": 7,
+      "status": "validated",
+      "title": "Retrieval architecture: agentic search vs RAG, chunking, hybrid search and reranking",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Retrieval and Knowledge Grounding at Scale**: evaluating retrieval architecture for knowledge-grounded production applications, including agentic search versus RAG trade-offs, chunking and embedding strategy, hybrid search and reranking, and diagnosing retrieval-quality failures by stage. [EXAM GUIDE] Grounding practices are in D2-C08.\n\n- **RAG** pre-processes a knowledge base into chunks, embeds them, and retrieves the most similar chunks at query time. [OFFICIAL ANTHROPIC DOCS]\n- **Agentic (\"just-in-time\") search** keeps lightweight references (paths, queries, links) and lets the agent load data with tools at runtime. Claude Code uses a **hybrid**: CLAUDE.md files go in up front, while glob and grep retrieve files just in time, avoiding stale indexes. [OFFICIAL ANTHROPIC DOCS]\n- **Contextual Retrieval** prepends a short, Claude-generated context (usually 50-100 tokens) to each chunk before embedding and BM25 indexing. In Anthropic's tests it cut top-20 retrieval failures by **35%** (contextual embeddings), **49%** (plus contextual BM25), and **67%** with reranking. [OFFICIAL ANTHROPIC DOCS]\n- **Small corpus:** if the knowledge base fits comfortably in context, include it all (with prompt caching) instead of building RAG. The 2024 article put the line at ~200k tokens; current flagship models have 1M-token windows, but cost and long-context quality still argue for retrieval at scale. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE for the updated threshold]",
+          "sourceIds": [
+            "SRC-EG-p05",
+            "SRC-DOC-contextual-retrieval",
+            "SRC-DOC-effective-context-engineering",
+            "SRC-DOC-context-windows"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "Most wrong answers in knowledge-grounded systems are retrieval failures: the right passage never reached the model. Fixing generation (prompts, models) when retrieval is broken wastes time. You must be able to say which stage failed. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Chunking:** chunk size, boundaries and overlap all affect retrieval. Chunks that lose their document context (\"revenue grew 3%\" without company or quarter) retrieve poorly; that is the problem Contextual Retrieval fixes. [OFFICIAL ANTHROPIC DOCS]\n- **Embeddings:** semantic similarity; choice of embedding model matters (the article found some models benefit more). [OFFICIAL ANTHROPIC DOCS]\n- **BM25 / lexical search:** exact terms, IDs, error codes, product names that embeddings can miss. [OFFICIAL ANTHROPIC DOCS]\n- **Hybrid search:** combine embedding and BM25 results (e.g. rank fusion), then deduplicate. [OFFICIAL ANTHROPIC DOCS]\n- **Reranking:** score a larger candidate set (e.g. top 150) and keep the best few (e.g. top 20) for the prompt; adds latency and cost per query. [OFFICIAL ANTHROPIC DOCS]\n- **Cost control for contextualization:** prompt caching makes generating per-chunk context cheap because the whole document is cached once per document. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval"
+          ]
+        },
+        "howItWorks": {
+          "body": "**Diagnose by stage** (each has a distinct symptom and metric) [EDUCATIONAL INFERENCE built on the Contextual Retrieval pipeline]:\n\n| Stage | Failure symptom | Check | Fix |\n| --- | --- | --- | --- |\n| Ingestion | Document missing or stale | Is it in the index? Freshness lag | Re-index; incremental updates |\n| Chunking | Answer split across chunks; chunk lacks context | Inspect chunks containing the answer | Adjust size/overlap; contextual chunks |\n| Retrieval | Right chunk not in top-k | Recall@k on a labelled set | Hybrid (BM25 + embeddings); better embeddings; contextual retrieval |\n| Ranking | Right chunk retrieved but ranked low/cut | Position of gold chunk | Reranker; larger candidate pool |\n| Generation | Right chunk in prompt, answer still wrong | Read the prompt | Grounding instructions, quotes, citations (D2-C08) |\n\nAnthropic measured retrieval quality as **1 − recall@20** (share of relevant documents not in the top 20). [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval"
+          ]
+        },
+        "example": {
+          "body": "Contextualize chunks at ingest with a cached document, then hybrid-search at query time. Python (index calls are placeholders for your vector and BM25 stores).\n\n```python\nimport anthropic\nclient = anthropic.Anthropic()\n\nCTX_PROMPT = (\"Here is the chunk we want to situate within the whole document\\n<chunk>{chunk}</chunk>\\n\"\n              \"Please give a short succinct context to situate this chunk within the overall document \"\n              \"for the purposes of improving search retrieval of the chunk. Answer only with the succinct \"\n              \"context and nothing else.\")\n\ndef contextualize(doc: str, chunks: list[str]) -> list[str]:\n    out = []\n    for ch in chunks:\n        r = client.messages.create(\n            model=\"claude-haiku-5-5\", max_tokens=150,\n            system=[{\"type\": \"text\", \"text\": f\"<document>{doc}</document>\",\n                     \"cache_control\": {\"type\": \"ephemeral\"}}],      # whole doc cached once\n            messages=[{\"role\": \"user\", \"content\": CTX_PROMPT.format(chunk=ch)}])\n        ctx = \"\".join(b.text for b in r.content if b.type == \"text\")\n        out.append(f\"{ctx}\\n\\n{ch}\")                                # index this text, both ways\n    return out\n\ndef search(query: str, k: int = 20) -> list[str]:\n    dense = vector_index.search(embed(query), top=150)\n    sparse = bm25_index.search(query, top=150)\n    fused = reciprocal_rank_fusion(dense, sparse)\n    return rerank(query, fused)[:k]                                  # optional reranker\n```\n\nThe context prompt follows the one published in Anthropic's Contextual Retrieval article. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval"
+          ],
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "- Corpus fits in context and changes rarely → put it in the prompt, cache it.\n- Large, static-ish corpus, fast answers needed → RAG with contextual hybrid search (+ reranker if quality matters more than latency).\n- Fast-changing data, code, databases, or deep multi-step exploration → agentic search with tools.\n- Mixed → hybrid: preload a small stable core, let the agent search the rest.\n\n[OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval",
+            "SRC-DOC-effective-context-engineering"
+          ]
+        },
+        "tradeOffs": {
+          "body": "| Approach | For | Against |\n| --- | --- | --- |\n| Whole corpus in context | Simple, no retrieval misses | Cost per request; long-context quality |\n| Classic RAG | Fast, cheap per query | Misses on lost context and exact terms |\n| Contextual hybrid RAG | Far fewer retrieval failures | Ingestion cost (reduced by caching) |\n| + Reranker | Best precision | Extra latency and cost per query |\n| Agentic search | Always fresh; follows leads | Slower; more tokens; needs good tools |\n\n[OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval",
+            "SRC-DOC-effective-context-engineering"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Queries with part numbers / error codes miss\" → add BM25 (hybrid).\n- \"Chunks retrieved but lack which customer/quarter they refer to\" → contextual retrieval.\n- \"Right chunk appears at rank 60; we keep top 20\" → reranker or larger candidate pool.\n- \"Index is a week stale for a fast-changing codebase\" → agentic search.\n- \"Answer wrong although the right passage is in the prompt\" → generation stage; grounding.",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval",
+            "SRC-DOC-effective-context-engineering"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Tuning the prompt when recall@k is the problem. [EDUCATIONAL INFERENCE]\n- Embeddings-only search for identifier-heavy content. [OFFICIAL ANTHROPIC DOCS]\n- Building RAG for a corpus that fits in context. [OFFICIAL ANTHROPIC DOCS]\n- Quoting the 2024 \"200k tokens\" threshold as current without noting today's 1M-token windows. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval",
+            "SRC-DOC-context-windows"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Contextual Retrieval: 50-100 token context per chunk; −35% / −49% / −67% (with reranking) top-20 failures.\n- Hybrid = embeddings + BM25; reranking narrows a large candidate set.\n- Metric: 1 − recall@20.\n- Agentic search = just-in-time references; Claude Code uses a hybrid.\n- Diagnose by stage: ingestion, chunking, retrieval, ranking, generation.",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval",
+            "SRC-DOC-effective-context-engineering"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. What does contextual BM25 add over contextual embeddings? *Lexical matching on the contextualized chunk; failures drop from −35% to −49%.*\n2. How does caching help contextual retrieval? *The full document is cached once while each chunk's context is generated.*\n3. What does Claude Code load up front? *CLAUDE.md files; everything else just in time.*",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval",
+            "SRC-DOC-effective-context-engineering"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A policy-search assistant answers \"What's the deductible for plan HX-220?\" wrongly. Logs show the HX-220 chunk never appears in the top 20. Two fixes, in order?\n*Answer:* Add BM25 for exact identifiers (hybrid), and contextualize chunks; then consider a reranker.\n\n**Check 2.** When is agentic search a better fit than RAG?\n*Answer:* When data changes quickly or needs multi-step exploration (codebases, live databases), and freshness matters more than latency.",
+          "sourceIds": [
+            "SRC-DOC-contextual-retrieval",
+            "SRC-DOC-effective-context-engineering"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D2-C08",
+      "domainId": "D2",
+      "order": 8,
+      "status": "validated",
+      "title": "Grounding answers: citations, search results, trusted web sources and uncertainty",
+      "parts": {
+        "whatToKnow": {
+          "body": "The second half of **Retrieval and Knowledge Grounding at Scale**: designing grounding practices such as **source citation, uncertainty declaration, and confidence signals**. [EXAM GUIDE]\n\nPlatform features for grounding [OFFICIAL ANTHROPIC DOCS]:\n- **Citations:** set `citations.enabled=true` on document blocks (PDF, plain text, custom content). Responses contain text blocks with citations pointing to exact locations; `cited_text` doesn't count toward output tokens. Citations are guaranteed to be valid pointers into the provided documents. A request can't mix citation-enabled and disabled documents. **Citations are incompatible with structured outputs.**\n- **Search result blocks:** `search_result` blocks (`source`, `title`, `content`, `citations`) let Claude cite your RAG results the same way it cites web results, either inside a tool result or directly in a user message. In Managed Agents they're accepted only in tool results.\n- **Web search tool:** server tool (no handler, no `tool_result`), with `allowed_domains` **or** `blocked_domains` (not both; 400 if both), `max_uses`, `user_location`. Results include citations. Priced per search ($10 per 1,000 on the Claude API) plus tokens. Dynamic filtering on `web_search_20260209`+ runs through code execution.",
+          "sourceIds": [
+            "SRC-EG-p05",
+            "SRC-DOC-citations",
+            "SRC-DOC-search-results",
+            "SRC-DOC-web-search-tool",
+            "SRC-T12-web-search-answers-from-the-sites-you-trust"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "In regulated settings (the tutorial's consultancy carries professional liability on every cited standard) an answer is only useful if a reviewer can check it. Citations make answers auditable, and explicit uncertainty prevents confident fabrication when retrieval came back thin. [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T12-web-search-answers-from-the-sites-you-trust",
+            "SRC-DOC-reduce-hallucinations"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Chunk granularity for citations:** plain text and PDFs are chunked into sentences; custom content documents use your blocks as-is (good for bullets or transcripts). To cite individual sentences of RAG chunks, put each chunk in a plain-text document; to keep your own chunking, use custom content. [OFFICIAL ANTHROPIC DOCS]\n- **Citation locations:** character ranges (text, 0-indexed), page ranges (PDF, 1-indexed), content-block ranges (custom). `title` and `context` fields are passed to the model but not citable. [OFFICIAL ANTHROPIC DOCS]\n- **Uncertainty declaration:** explicitly allow \"I don't know\"; restrict to provided documents; ask for direct quotes first on long documents (>20k tokens); have Claude retract any claim it can't support with a quote. [OFFICIAL ANTHROPIC DOCS]\n- **Confidence signals:** best-of-N consistency checks, retrieval scores, citation coverage (share of sentences with a citation), and explicit \"insufficient evidence\" states. [OFFICIAL ANTHROPIC DOCS for best-of-N] [EDUCATIONAL INFERENCE for the others]\n- **Trusted sources for web search:** `allowed_domains` with bare domains (subdomains included). [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-citations",
+            "SRC-DOC-reduce-hallucinations",
+            "SRC-T12-web-search-answers-from-the-sites-you-trust",
+            "SRC-DOC-web-search-tool"
+          ]
+        },
+        "howItWorks": {
+          "body": "1. Retrieval returns chunks with stable IDs/URLs.\n2. Pass them as `search_result` blocks (or citation-enabled documents) with `citations.enabled: true`.\n3. System prompt: answer only from provided sources; say what is missing; never guess.\n4. Post-process: every claim sentence should carry a citation; if coverage is low or no sources were retrieved, show an \"insufficient evidence\" state or route to a human.\n5. Log cited sources for audit.\n\nIf you need JSON output, note that asking for JSON only can reduce citations, and structured outputs can't be combined with citations; extract structure in a second step. [OFFICIAL ANTHROPIC DOCS] Steps 4-5 are [EDUCATIONAL INFERENCE].",
+          "sourceIds": [
+            "SRC-DOC-search-results",
+            "SRC-DOC-citations",
+            "SRC-DOC-reduce-hallucinations"
+          ]
+        },
+        "example": {
+          "body": "Return RAG results as citable `search_result` blocks from a custom tool and compute citation coverage. TypeScript.\n\n```typescript\nfunction toSearchResults(hits: { id: string; title: string; text: string }[]) {\n  return hits.map(h => ({\n    type: \"search_result\" as const,\n    source: `kb://policy/${h.id}`,           // any stable identifier\n    title: h.title,\n    content: [{ type: \"text\" as const, text: h.text }],\n    citations: { enabled: true },             // same setting for every result in the request\n  }));\n}\n\n// inside the tool loop, for a `search_kb` tool_use block:\nconst toolResult = {\n  type: \"tool_result\",\n  tool_use_id: block.id,\n  content: toSearchResults(await kb.search(block.input.query)),\n};\n\n// after the final answer:\nconst textBlocks = final.content.filter((b: any) => b.type === \"text\");\nconst cited = textBlocks.filter((b: any) => b.citations?.length).length;\nconst coverage = textBlocks.length ? cited / textBlocks.length : 0;\nif (coverage < 0.6) showInsufficientEvidenceBanner();   // threshold is a product decision\n```\n\n[OFFICIAL ANTHROPIC DOCS] for the block shape; the coverage check is [EDUCATIONAL INFERENCE].",
+          "sourceIds": [
+            "SRC-DOC-search-results"
+          ],
+          "language": "typescript"
+        },
+        "decisionFramework": {
+          "body": "- Your own corpus → `search_result` blocks or citation-enabled documents.\n- Public, current information → web search with `allowed_domains` for trusted sources (or `blocked_domains` to exclude).\n- Need strict JSON and citations → two steps (cite, then extract).\n- High stakes → quotes-first, claim-by-claim verification, best-of-N, human review.",
+          "sourceIds": [
+            "SRC-DOC-search-results",
+            "SRC-DOC-citations",
+            "SRC-DOC-web-search-tool",
+            "SRC-DOC-reduce-hallucinations"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Native citations vs prompt-based quoting:** native is cheaper on output and guaranteed to point into the documents; prompt-based is flexible but can fabricate references. [OFFICIAL ANTHROPIC DOCS]\n- **Allowed domains:** trustworthy but may miss valid sources; blocked domains are broader but riskier. [EDUCATIONAL INFERENCE]\n- **Strict \"only from sources\":** fewer hallucinations, more \"I don't know\" answers. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-citations",
+            "SRC-DOC-reduce-hallucinations"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Answers must be auditable with exact passages\" → citations / search_result blocks.\n- \"Citations disappeared after switching to structured outputs\" → incompatible; two-step.\n- \"Search should only use government and standards-body sites\" → `allowed_domains`.\n- \"Bot answers confidently when nothing relevant was retrieved\" → allow uncertainty; insufficient-evidence state.",
+          "sourceIds": [
+            "SRC-DOC-citations",
+            "SRC-DOC-web-search-tool",
+            "SRC-DOC-reduce-hallucinations"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Sending both `allowed_domains` and `blocked_domains` (400). [OFFICIAL ANTHROPIC DOCS]\n- Writing domains with `https://`. [LEARNING MODULE]\n- Expecting citations to images in PDFs. Claude can't cite images. [OFFICIAL ANTHROPIC DOCS]\n- Mixing citation settings across documents in one request. [OFFICIAL ANTHROPIC DOCS]\n- Joining only the first text block; answers can span several text blocks between searches. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-web-search-tool",
+            "SRC-T12-web-search-answers-from-the-sites-you-trust",
+            "SRC-DOC-citations"
+          ]
+        },
+        "mustRemember": {
+          "body": "- `citations.enabled=true`; `cited_text` is free on output.\n- Citations ✗ structured outputs.\n- `search_result`: source, title, content, citations.\n- Web search: server tool; allowed **or** blocked domains; `max_uses`; $10 / 1,000 searches.\n- Reduce hallucinations: allow \"I don't know\", quotes first, verify with citations, restrict to sources.",
+          "sourceIds": [
+            "SRC-DOC-citations",
+            "SRC-DOC-search-results",
+            "SRC-DOC-web-search-tool",
+            "SRC-DOC-reduce-hallucinations"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Which document type keeps your chunking for citations? *Custom content.*\n2. Where can Managed Agents accept search_result blocks? *Only in tool results.*\n3. Name one confidence signal. *Citation coverage, best-of-N agreement, retrieval scores.*",
+          "sourceIds": [
+            "SRC-DOC-citations",
+            "SRC-DOC-search-results",
+            "SRC-DOC-reduce-hallucinations"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A compliance assistant must check engineering-standard references only against official publishers. Configure web search how?\n*Answer:* `allowed_domains` with the publishers' bare domains, `max_uses` to bound searches, and read every text block plus the `web_search_tool_result` sources.\n\n**Check 2.** A team needs JSON output and passage-level citations from the same call. What do you advise?\n*Answer:* Citations and structured outputs are incompatible; generate the cited answer first, then extract JSON in a second call.",
+          "sourceIds": [
+            "SRC-DOC-web-search-tool",
+            "SRC-T12-web-search-answers-from-the-sites-you-trust",
+            "SRC-DOC-citations"
+          ]
+        }
+      }
+    }
+  ]
+}

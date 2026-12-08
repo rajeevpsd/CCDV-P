@@ -1,0 +1,292 @@
+{
+  "examGuideVersion": "1.0 (effective November 2026)",
+  "domains": [
+    {
+      "id": "D1",
+      "number": 1,
+      "officialName": "Advanced Agent Architecture and Orchestration",
+      "weightPercent": 17,
+      "scopeInGuide": [
+        "Multi-Agent Orchestration",
+        "Durable Execution and State Management",
+        "Architecture Selection at Scale",
+        "Context and Memory Architecture"
+      ],
+      "examGuideRef": "SRC-EG-p04",
+      "coverageStatus": "COMPLETE",
+      "studyPriority": "CRITICAL",
+      "tutorialFile": "CCDP_Tutorials_Domain_1_2.docx",
+      "gapTopics": [
+        {
+          "topic": "Context editing, cache-safe mid-conversation instruction changes, tool search for large catalogs",
+          "severity": "IMPORTANT",
+          "closingSourceIds": [
+            "SRC-DOC-context-editing",
+            "SRC-DOC-tool-search",
+            "SRC-DOC-mid-conversation-system",
+            "SRC-DOC-manage-tool-context"
+          ]
+        },
+        {
+          "topic": "Inter-agent failure modes and durable checkpointing across model versions",
+          "severity": "IMPORTANT",
+          "closingSourceIds": [
+            "SRC-DOC-agent-sdk-subagents",
+            "SRC-DOC-managed-agents-observability",
+            "SRC-DOC-agent-sdk-sessions",
+            "SRC-DOC-checkpointing",
+            "SRC-DOC-ma-multiagent",
+            "SRC-DOC-multi-agent-when-how"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D2",
+      "number": 2,
+      "officialName": "Production Integration, Reliability, and Knowledge Grounding",
+      "weightPercent": 20,
+      "scopeInGuide": [
+        "Reliability Engineering for Claude Services",
+        "Scale and Throughput Management",
+        "Production MCP and Change Management",
+        "Retrieval and Knowledge Grounding at Scale"
+      ],
+      "examGuideRef": "SRC-EG-p05",
+      "coverageStatus": "COMPLETE",
+      "studyPriority": "CRITICAL",
+      "tutorialFile": "CCDP_Tutorials_Domain_1_2.docx",
+      "gapTopics": [
+        {
+          "topic": "Retries, backoff, fallbacks by error class and stop reason; platform feature parity",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-api-errors",
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-refusals-fallback",
+            "SRC-DOC-gcp-anthropic-managed",
+            "SRC-DOC-gcp-google-managed"
+          ]
+        },
+        {
+          "topic": "Rate limits, queueing and backpressure, batch pipelines, workspace/tenant limits",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-batches-api"
+          ]
+        },
+        {
+          "topic": "Prompt and model versioning, migration testing, progressive rollout",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-models-overview",
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-DOC-mcp-connector"
+          ]
+        },
+        {
+          "topic": "RAG vs agentic search, chunking, embeddings, hybrid search, reranking, citations",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-citations",
+            "SRC-DOC-search-results",
+            "SRC-DOC-contextual-retrieval",
+            "SRC-DOC-rag-cookbook",
+            "SRC-DOC-web-search-tool"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D3",
+      "number": 3,
+      "officialName": "Observability and Production Monitoring",
+      "weightPercent": 12,
+      "scopeInGuide": [
+        "Telemetry and Instrumentation",
+        "Production Monitoring and Alerting",
+        "Trace Analysis at Scale"
+      ],
+      "examGuideRef": "SRC-EG-p06",
+      "coverageStatus": "COMPLETE",
+      "studyPriority": "HIGH",
+      "tutorialFile": "CCDP_Tutorials_Domain_3_4.docx",
+      "gapTopics": [
+        {
+          "topic": "Distributed tracing of agent loops and tool calls; structured logs",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-otel-agent-sdk",
+            "SRC-DOC-otel-api",
+            "SRC-DOC-otel-sdk",
+            "SRC-DOC-otel-claude-code"
+          ]
+        },
+        {
+          "topic": "SLIs/SLOs, drift after model updates, trace sampling and failure cohorts",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-managed-agents-observability",
+            "SRC-DOC-otel-claude-code"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D4",
+      "number": 4,
+      "officialName": "Advanced Debugging and Incident Response",
+      "weightPercent": 10,
+      "scopeInGuide": [
+        "Complex Failure Diagnosis",
+        "Incident Response and Learning Loops"
+      ],
+      "examGuideRef": "SRC-EG-p06",
+      "coverageStatus": "COMPLETE",
+      "studyPriority": "HIGH",
+      "tutorialFile": "CCDP_Tutorials_Domain_5_6.docx",
+      "gapTopics": [
+        {
+          "topic": "Isolating failure origin (model, harness, tools, data); refusals and grounding failures",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-troubleshooting-tool-use",
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-streaming-refusals",
+            "SRC-DOC-api-errors"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D5",
+      "number": 5,
+      "officialName": "Evaluation Engineering and Quality Assurance",
+      "weightPercent": 12,
+      "scopeInGuide": [
+        "Evaluation System Design",
+        "LLM-as-Judge Engineering",
+        "Online Quality Measurement"
+      ],
+      "examGuideRef": "SRC-EG-p06",
+      "coverageStatus": "COMPLETE",
+      "studyPriority": "CRITICAL",
+      "tutorialFile": "CCDP_Tutorials_Domain_3_4.docx",
+      "gapTopics": [
+        {
+          "topic": "LLM-as-judge calibration, rubrics, position bias, inter-rater reliability",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-develop-tests",
+            "SRC-DOC-demystifying-evals"
+          ]
+        },
+        {
+          "topic": "Online evaluation: live sampling, A/B tests, feedback loops",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-demystifying-evals",
+            "SRC-DOC-develop-tests"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D6",
+      "number": 6,
+      "officialName": "Cost and Latency Optimization at Scale",
+      "weightPercent": 8,
+      "scopeInGuide": [
+        "Cost Architecture at Scale",
+        "Latency Engineering"
+      ],
+      "examGuideRef": "SRC-EG-p07",
+      "coverageStatus": "COMPLETE",
+      "studyPriority": "MEDIUM",
+      "tutorialFile": "CCDP_Tutorials_Domain_7_8.docx",
+      "gapTopics": [
+        {
+          "topic": "Cost forecasting, batch vs realtime economics, per-tenant budgets; TTFT vs total latency",
+          "severity": "MINOR",
+          "closingSourceIds": [
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-prompt-caching"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D7",
+      "number": 7,
+      "officialName": "Runtime Guardrails and Production Security",
+      "weightPercent": 11,
+      "scopeInGuide": [
+        "Runtime Guardrail Systems",
+        "Threat Defense and Adversarial Testing for Agentic Systems",
+        "Identity, Secrets, and Audit at Scale"
+      ],
+      "examGuideRef": "SRC-EG-p07",
+      "coverageStatus": "COMPLETE",
+      "studyPriority": "CRITICAL",
+      "tutorialFile": "CCDP_Tutorials_Domain_5_6.docx",
+      "gapTopics": [
+        {
+          "topic": "Prompt injection, poisoning, exfiltration, red-teaming, OWASP LLM Top 10, NIST AI RMF",
+          "severity": "BLOCKER",
+          "closingSourceIds": [
+            "SRC-DOC-mitigate-jailbreaks",
+            "SRC-STD-owasp-llm-2025",
+            "SRC-STD-owasp-llm-2026",
+            "SRC-STD-nist-ai-600-1",
+            "SRC-STD-nist-ai-rmf"
+          ]
+        },
+        {
+          "topic": "Workload identity federation replacing static API keys",
+          "severity": "MINOR",
+          "closingSourceIds": [
+            "SRC-DOC-wif",
+            "SRC-DOC-authentication"
+          ]
+        },
+        {
+          "topic": "Refusal handling and safety fallbacks",
+          "severity": "IMPORTANT",
+          "closingSourceIds": [
+            "SRC-DOC-refusals-fallback",
+            "SRC-DOC-streaming-refusals"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8",
+      "number": 8,
+      "officialName": "Agent Fleet Operations for Software Delivery",
+      "weightPercent": 10,
+      "scopeInGuide": [
+        "Parallel Agent Orchestration for Engineering Work",
+        "Verification and AI Code Review Operations",
+        "Unattended and Event-Driven Agent Operations",
+        "Organization-Wide Coding Agent Configuration"
+      ],
+      "examGuideRef": "SRC-EG-p08",
+      "coverageStatus": "COMPLETE",
+      "studyPriority": "MEDIUM",
+      "tutorialFile": "CCDP_Tutorials_Domain_7_8.docx",
+      "gapTopics": [
+        {
+          "topic": "Shadow-mode AI code review and calibration before merge gating",
+          "severity": "MINOR",
+          "closingSourceIds": [
+            "SRC-DOC-code-review"
+          ]
+        }
+      ]
+    }
+  ]
+}

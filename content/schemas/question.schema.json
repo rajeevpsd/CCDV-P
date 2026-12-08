@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ccdvp.local/schemas/question.schema.json",
+  "title": "Question bank",
+  "description": "Original scenario-based questions tagged by domain and lesson chapter. Never copies of Exam Guide sample items.",
+  "type": "object",
+  "required": ["questions"],
+  "additionalProperties": false,
+  "properties": {
+    "questions": { "type": "array", "items": { "$ref": "#/$defs/question" } }
+  },
+  "$defs": {
+    "option": {
+      "type": "object",
+      "required": ["id", "text", "isCorrect", "rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "enum": ["A", "B", "C", "D", "E", "F"] },
+        "text": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "isCorrect": { "type": "boolean" },
+        "rationale": { "$ref": "common.schema.json#/$defs/nonEmptyString" }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": ["id", "domainId", "chapterId", "difficulty", "type", "selectCount", "scenario", "stem", "options", "explanation", "developerDecision", "examLesson", "sourceIds", "status", "mockEligible"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/questionId" },
+        "domainId": { "$ref": "common.schema.json#/$defs/domainId" },
+        "chapterId": { "$ref": "common.schema.json#/$defs/chapterId" },
+        "difficulty": { "enum": ["foundation", "intermediate", "advanced"] },
+        "type": { "enum": ["single", "multiple"] },
+        "selectCount": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "scenario": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "stem": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "options": { "type": "array", "minItems": 4, "maxItems": 6, "items": { "$ref": "#/$defs/option" } },
+        "explanation": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "developerDecision": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "examLesson": { "$ref": "common.schema.json#/$defs/nonEmptyString" },
+        "sourceIds": { "$ref": "common.schema.json#/$defs/sourceRefList" },
+        "status": { "enum": ["draft", "validated", "retired"] },
+        "mockEligible": { "type": "boolean" },
+        "dependsOnTimeSensitiveFact": { "type": "boolean", "default": false }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "single" } } }, "then": { "properties": { "selectCount": { "const": 1 } } } },
+        { "if": { "properties": { "type": { "const": "multiple" } } }, "then": { "properties": { "selectCount": { "minimum": 2 } } } }
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ccdvp.local/schemas/domain-dependency.schema.json",
+  "title": "Domain dependencies and learning order",
+  "type": "object",
+  "required": ["learningOrder", "dependencies"],
+  "additionalProperties": false,
+  "properties": {
+    "learningOrder": {
+      "type": "array", "minItems": 8, "maxItems": 8, "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/domainId" }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "kind", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "$ref": "common.schema.json#/$defs/domainId", "description": "The prerequisite domain." },
+          "to": { "$ref": "common.schema.json#/$defs/domainId", "description": "The domain that builds on it." },
+          "kind": { "enum": ["prerequisite", "reinforces"] },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

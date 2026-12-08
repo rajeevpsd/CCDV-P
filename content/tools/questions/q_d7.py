@@ -1,0 +1,258 @@
+"""D7 Guardrails and Security: questions. Build: python3 -I tools/questions/run.py D7"""
+from qlib import Q
+EG7, EG8 = "SRC-EG-p07", "SRC-EG-p08"
+JB, REF, SDEP, MEM, T_HOOKS = "SRC-DOC-mitigate-jailbreaks", "SRC-DOC-refusals-fallback", "SRC-DOC-secure-deployment", "SRC-DOC-memory-tool", "SRC-T56-hooks"
+HOOKS, T_GATES, T_H101, T_TRUST = "SRC-DOC-cc-hooks", "SRC-T56-hooks-as-approval-gates", "SRC-T56-hooks-claude-code-101", "SRC-T56-trust-it-verifying-unsupervised-runs"
+SBX, SEC, MAPERM, T_PERM = "SRC-DOC-cc-sandboxing", "SRC-DOC-cc-security", "SRC-DOC-ma-permission-policies", "SRC-T56-permission-modes"
+TTU, OW25, NIST600, NISTRMF = "SRC-DOC-troubleshooting-tool-use", "SRC-STD-owasp-llm-2025", "SRC-STD-nist-ai-600-1", "SRC-STD-nist-ai-rmf"
+MCPC, T_TAG, T_CONN, T_MCP = "SRC-DOC-mcp-connector", "SRC-T56-claude-tag-admin-guide", "SRC-T56-connectors", "SRC-T56-mcp"
+AUTH, COMP, OCC, WIF = "SRC-DOC-authentication", "SRC-DOC-compliance-api", "SRC-DOC-otel-claude-code", "SRC-DOC-wif"
+QS = []
+
+# ---------------- C01 layered guardrails
+QS.append(Q("Q-D7-0001","D7-C01","intermediate",
+"""A public-facing insurance chatbot needs a fast, cheap first-line check on user input for harmful or manipulative requests before the main model sees it.""",
+"""Which design fits Anthropic's guidance?""",
+[("A small, fast model screen (e.g. Haiku) with structured outputs to force a verdict.", True,
+  "A lightweight model constrained by structured outputs makes a cheap, parseable pre-screen."),
+ ("A sentence in the main model's system prompt telling it to refuse manipulative requests.", False,
+  "A prompt instruction alone is not a separate layer; defense in depth needs more than one control."),
+ ("A keyword blocklist only, since model-based screens are too slow for public traffic.", False,
+  "Keyword lists miss paraphrases; a small model screen generalises and is fast enough."),
+ ("Sending every input to the largest model twice and comparing the two answers.", False,
+  "This is slow and costly and does not produce a clear screening verdict.")],
+"""Harmlessness screens use a lightweight model with structured outputs. They are one layer among several (policy prompt, tool hygiene, action gates, output checks, monitoring).""",
+"""Choosing an input-screening layer.""","""Small fast model + structured outputs for screening.""",[JB]))
+
+QS.append(Q("Q-D7-0002","D7-C01","advanced",
+"""An agent screens every tool output with a small model before acting on it. Occasionally the screening call itself returns `stop_reason: "refusal"` and no verdict. The current code treats a missing verdict as "clean".""",
+"""How should the code treat this case?""",
+[("As no verdict and therefore suspicious: block, strip or escalate the tool output.", True,
+  "A refused screen leaves no verdict. Failing open lets the riskiest content through; treat it as suspicious."),
+ ("As clean, since a refusal means the screen saw nothing worth classifying at all.", False,
+  "A refusal is not a clean verdict; it is the absence of one."),
+ ("Retry the same screen request until it returns a verdict, however many tries it takes.", False,
+  "Unbounded retries of a refusal rarely help and stall the agent."),
+ ("Skip screening for that tool from now on, since it confuses the screening model.", False,
+  "Removing the layer for the content most likely to be problematic is the wrong direction.")],
+"""Guardrail layers must fail closed. A refusal from a screen means no verdict, so the content should be treated as suspicious.""",
+"""Making guardrails fail safely.""","""Refusal from the safety screen → treat as no verdict / suspicious.""",[JB, REF]))
+
+QS.append(Q("Q-D7-0003","D7-C01","intermediate",
+"""After launching an input screen, a bank's assistant blocks about 4% of legitimate customer questions. Leadership proposes removing the screen.""",
+"""What is the better response?""",
+[("Measure false positive and false negative rates on labelled data; retune per risk tier.", True,
+  "Tune both error rates rather than removing a layer; a low-risk tier can be looser while high-risk actions keep stronger gates."),
+ ("Remove the screen, since the main model already refuses harmful requests on its own.", False,
+  "This drops a defense-in-depth layer because of a tuning problem."),
+ ("Keep the screen as is, since blocking some legitimate users is the cost of safety.", False,
+  "False positives erode trust and drive workarounds; they must be tuned."),
+ ("Replace the screen with a system-prompt rule that is easier for the team to edit.", False,
+  "A prompt rule is not an independent layer and cannot be measured the same way.")],
+"""Guardrails have false positives and false negatives. Measure both on labelled sets and tune per risk tier.""",
+"""Tuning guardrails instead of removing them.""","""Users complain legitimate requests are blocked → tune FP, don't remove the layer.""",[JB]))
+
+# ---------------- C02 hooks and gates
+QS.append(Q("Q-D7-0004","D7-C02","foundation",
+"""A team wrote a `PreToolUse` hook that should block `git push --force`. The script prints a warning and exits with code 1, but force pushes still happen.""",
+"""What is wrong?""",
+[("Only exit code 2 blocks the call; exit code 1 is treated as a non-blocking error.", True,
+  "Exit 2 blocks and sends stderr back to Claude. Any other non-zero code is a non-blocking error."),
+ ("`PreToolUse` cannot block Bash commands; use a `PostToolUse` hook for it instead.", False,
+  "`PreToolUse` is the event that can block a call; `PostToolUse` runs after it already happened."),
+ ("The warning must be printed to stdout for Claude Code to read it and stop the call.", False,
+  "The exit code decides blocking; stderr carries the reason on exit 2."),
+ ("Hooks only run in interactive sessions, so force pushes from scripts are never seen.", False,
+  "Hooks run in headless sessions too (unless bare mode skips them).")],
+"""Hooks block with exit code 2 (or a JSON `deny` decision). Exit 1 does not block.""",
+"""Implementing deterministic enforcement correctly.""","""Exit 2 blocks; exit 1 doesn't.""",[T_HOOKS, T_H101]))
+
+QS.append(Q("Q-D7-0005","D7-C02","intermediate",
+"""A platform team must guarantee that coding agents never run production database migrations without approval, for every engineer. Some engineers have been disabling the team's project-level hook.""",
+"""Where should the control live?""",
+[("In managed settings, with `allowManagedHooksOnly` enabled for the whole org.", True,
+  "Non-negotiable hooks belong in managed settings owned by platform or IT, which engineers cannot override."),
+ ("In each repository's CLAUDE.md, with a strongly worded rule against migrations.", False,
+  "CLAUDE.md is a request, not a guarantee."),
+ ("In each engineer's user settings, configured during their onboarding session.", False,
+  "User settings are under the engineer's control, which is the current problem."),
+ ("In a skill that explains the migration approval process in step-by-step detail.", False,
+  "Skills are advisory and cannot block an action.")],
+"""For must-hold rules, use hooks; for rules engineers must not disable, deliver the hooks through managed settings.""",
+"""Placing enforcement where it cannot be bypassed.""","""Engineers disable the team's hook → managed settings.""",[T_HOOKS, T_GATES]))
+
+QS.append(Q("Q-D7-0006","D7-C02","advanced",
+"""A deploy gate hook returns `permissionDecision: "ask"` for staging deploys. In a headless CI run, staging deploys are always denied, which blocks the pipeline.""",
+"""What explains this, and what is the right design?""",
+[("Headless runs deny `ask`; allow on a verifiable pipeline condition the agent can't set.", True,
+  "Non-interactive runs deny `ask`. Allow from a verifiable trusted pipeline condition the agent cannot write to."),
+ ("The hook should exit with code 1 so the pipeline continues past the gate after a warning.", False,
+  "Exit 1 is a non-blocking error; it turns the gate off rather than fixing it."),
+ ("Switch the CI run to Bypass permissions so no permission prompts can block it.", False,
+  "Bypass removes all checks, not just this one, and is meant only for disposable environments."),
+ ("Let the agent write an approval record that the hook reads before allowing deploys.", False,
+  "A gate must not trust records the agent itself can write.")],
+"""`ask` becomes deny in non-interactive runs. Gates in pipelines should allow on trusted, verifiable conditions that the agent cannot forge.""",
+"""Designing approval gates for unattended runs.""","""Approval gate in a headless run → `ask` becomes deny; allow from a trusted condition.""",[T_GATES, HOOKS]))
+
+# ---------------- C03 sandbox and modes
+QS.append(Q("Q-D7-0007","D7-C03","intermediate",
+"""A team blocked the WebFetch tool to prevent data exfiltration, but a red-team test showed the agent sending data out with `curl` from Bash.""",
+"""What control closes this gap?""",
+[("An OS-level sandbox with filesystem isolation and a network egress allowlist.", True,
+  "Tool-level blocks do not cover every path. A sandbox enforces network and filesystem limits for all processes."),
+ ("Also block the Bash tool entirely, so no commands can run in the session at all.", False,
+  "This removes most of the agent's usefulness and still leaves other paths unaddressed."),
+ ("Add a CLAUDE.md instruction that forbids using curl to contact external hosts.", False,
+  "An instruction is not enforcement."),
+ ("Allowlist github.com only, which guarantees no data can leave the network.", False,
+  "Even allowlisted domains can be used for exfiltration; the docs warn about this.")],
+"""Effective sandboxing needs both filesystem and network isolation at the OS level, because tool-level blocks leave other routes open.""",
+"""Choosing isolation that covers every egress path.""","""Blocked WebFetch but data left via curl → OS-level sandbox and network allowlist.""",[SBX, T_PERM]))
+
+QS.append(Q("Q-D7-0008","D7-C03","foundation",
+"""A team wants Claude Code to run overnight in CI, with no one watching, on a defined set of tasks.""",
+"""Which permission setup fits?""",
+[("\"Don't ask\" mode with an explicit pre-approved tool list, run inside a sandbox.", True,
+  "Don't ask auto-denies anything not pre-approved, which suits unattended runs; the sandbox limits the blast radius."),
+ ("Bypass permissions on the CI runner so no prompt ever blocks the overnight run.", False,
+  "Bypass removes all checks and is meant only for disposable, isolated environments."),
+ ("Auto mode, since its classifier checks that the code changes are correct before running.", False,
+  "Auto mode's classifier judges intent, not correctness, and is designed for attended use."),
+ ("Manual mode, with an engineer on call to approve prompts as they appear overnight.", False,
+  "This defeats the purpose of an unattended run.")],
+"""For unattended runs, use Don't ask with pre-approved tools plus sandboxing. Keep Bypass for disposable environments.""",
+"""Choosing a permission mode for unattended work.""","""Unattended CI run → Don't ask, not Bypass.""",[T_PERM], ts=True))
+
+QS.append(Q("Q-D7-0009","D7-C03","advanced",
+"""A multi-tenant platform runs agents that process customer-uploaded files. The current design mounts the developer's home directory into the agent container so the agent can use the cloud CLI credentials stored there.""",
+"""Which TWO changes follow Anthropic's secure-deployment guidance?""",
+[("Keep credentials outside the agent boundary; a proxy injects scoped ones.", True,
+  "The agent runs inside the boundary and secrets stay outside, injected per request with least privilege."),
+ ("Run each tenant's agent in an isolated container, gVisor or VM, with no home mounts.", True,
+  "Untrusted content and multiple tenants call for strong isolation and nothing sensitive mounted inside."),
+ ("Keep the home mount but make it read-only so the agent cannot modify credentials.", False,
+  "Read-only access still lets the agent read and exfiltrate the credentials."),
+ ("Rely on the system prompt to tell the agent not to read credential files.", False,
+  "Prompt instructions are not a security boundary."),
+ ("Use Bypass permissions inside the container, since the container itself is isolated.", False,
+  "A container with mounted credentials is not a disposable, isolated environment.")],
+"""Isolation plus credentials outside the boundary: containers, gVisor or VMs for untrusted, multi-tenant work, with a proxy or tool server holding secrets.""",
+"""Isolating agents that handle untrusted content.""","""Agent runs inside the boundary; credentials stay outside.""",[SDEP, SEC], multi=2))
+
+# ---------------- C04 threat model
+QS.append(Q("Q-D7-0010","D7-C04","intermediate",
+"""An assistant reads inbound customer emails, can look up and edit records in the CRM, and can send emails on the company's behalf.""",
+"""Why is this combination especially risky?""",
+[("It combines untrusted input, private data and outbound communication channels.", True,
+  "A malicious email can inject instructions to read private CRM data and send it out. The combination is the highest-risk pattern."),
+ ("Email processing uses more tokens than other tasks, which raises cost-based abuse risk.", False,
+  "Token use is not the security concern here."),
+ ("CRM edits cannot be undone, so every lookup should require a human's approval.", False,
+  "Lookups are not the main risk; the combination with untrusted input and outbound email is."),
+ ("Sending emails requires an MCP server, and MCP servers are inherently insecure.", False,
+  "MCP is not inherently insecure; the risk comes from the capability combination.")],
+"""Private data plus untrusted input plus external communication is the riskiest combination. Remove one leg or put deterministic gates on it.""",
+"""Threat-modelling agent capabilities.""","""Untrusted input + private data + external comms = highest risk.""",[EG7, SDEP]))
+
+QS.append(Q("Q-D7-0011","D7-C04","advanced",
+"""A developer put the instruction "Always summarise results in French" inside the text of a tool result. Claude sometimes ignores it or asks the user whether to follow it.""",
+"""What explains this, and what should the developer do?""",
+[("Claude distrusts instructions inside tool results; move it to the system prompt.", True,
+  "Claude treats instructions inside tool results with suspicion, since that is where injections arrive. Put genuine instructions in trusted positions."),
+ ("Claude cannot read tool results longer than one paragraph, so the instruction got lost.", False,
+  "Length is not the issue; the position of the instruction is."),
+ ("The tool result needs `is_error: true` for Claude to treat its text as an instruction.", False,
+  "`is_error` marks failures; it does not make content authoritative."),
+ ("Wrap the instruction in XML tags inside the tool result so Claude trusts it more.", False,
+  "Formatting does not make untrusted positions trusted.")],
+"""Instructions in tool results look like indirect prompt injection. Keep real instructions in the system prompt or user turns, and keep untrusted content in tool results.""",
+"""Respecting trust boundaries in prompt design.""","""Instructions in tool results get ignored or flagged → move them to a user turn.""",[TTU, JB]))
+
+QS.append(Q("Q-D7-0012","D7-C04","intermediate",
+"""A team granted its support agent broad admin permissions across several systems "just in case" it needs them later. A security reviewer cites the OWASP Top 10 for LLM Applications (2025).""",
+"""Which OWASP risk applies most directly?""",
+[("Excessive Agency (LLM06): more permissions or autonomy than the task needs.", True,
+  "Excessive Agency covers excessive functionality, permissions or autonomy."),
+ ("Misinformation (LLM09): the agent may produce false statements for customers.", False,
+  "Misinformation concerns content accuracy, not permission scope."),
+ ("Unbounded Consumption (LLM10): the agent may use too many resources overall.", False,
+  "This concerns resource use and cost, not permissions."),
+ ("System Prompt Leakage (LLM07): users may extract the agent's instructions.", False,
+  "This concerns instructions leaking, not the scope of access.")],
+"""OWASP LLM06:2025 Excessive Agency: grant only the functionality, permissions and autonomy a task needs.""",
+"""Mapping design choices to standard risk categories.""","""Broad permissions "just in case" → Excessive Agency.""",[OW25], ts=True))
+
+# ---------------- C05 red team and secure MCP
+QS.append(Q("Q-D7-0013","D7-C05","foundation",
+"""A team connects an agent to a third-party MCP server for a chat platform. The agent only needs to search and list channels, but the server also has tools to post, delete and invite users.""",
+"""How should they configure the toolset?""",
+[("Set `default_config.enabled` to false and enable only the search and list tools.", True,
+  "Default-off with per-tool enablement gives least privilege from the start."),
+ ("Enable all tools, but add an instruction telling the agent to use only search tools.", False,
+  "Instructions do not remove capabilities."),
+ ("Enable all tools and rely on the connector inheriting the member's permissions.", False,
+  "Inherited permissions usually include posting, so this does not limit the agent."),
+ ("Enable all tools, and review a sample of the agent's actions in a weekly audit.", False,
+  "Audit after the fact does not prevent unwanted actions.")],
+"""Configure MCP toolsets default-off and enable only the tools needed, starting with read-only.""",
+"""Least-privilege MCP configuration.""","""Only need to read → `default_config.enabled: false`, enable search/list.""",[MCPC, T_MCP]))
+
+QS.append(Q("Q-D7-0014","D7-C05","advanced",
+"""A platform team runs `claude -p` in CI across many repositories. A red-team exercise shows that a repository's `.mcp.json` can connect a new MCP server during the run, with no approval prompt.""",
+"""What is the right control?""",
+[("Control servers centrally via managed settings (MCP allowlists) or run with `--bare`.", True,
+  "Headless runs show no approval prompts and load project MCP configuration unless bare mode is used; managed allowlists control it centrally."),
+ ("Add a CLAUDE.md rule telling Claude to ignore any MCP servers defined by repositories.", False,
+  "Instructions do not stop the client from connecting configured servers."),
+ ("Rely on the interactive approval prompt, which also appears in headless runs.", False,
+  "There is no approval prompt in `-p` runs."),
+ ("Delete `.mcp.json` from every repository before each CI run as a cleanup step.", False,
+  "Fragile and easy to miss; central policy is more reliable.")],
+"""Headless runs don't prompt for project MCP servers. Use managed MCP allowlists or bare mode to control what can connect.""",
+"""Securing MCP in unattended runs.""","""Headless run picks up a repo's `.mcp.json` → control via managed settings.""",[SEC], ts=True))
+
+QS.append(Q("Q-D7-0015","D7-C05","intermediate",
+"""A team red-teamed its document agent once before launch, injecting malicious instructions into test documents. Since then it has added web browsing and email tools.""",
+"""What should the team do?""",
+[("Red-team the new web and email channels, and keep the attacks as regression cases.", True,
+  "Each new capability creates new attack paths. Red-team before launch and keep the attacks as regression tests."),
+ ("Nothing; the original red-team exercise already showed the agent resists injection.", False,
+  "Results for documents do not cover new channels like web and email."),
+ ("Remove the system prompt's security section, since the red-team already passed.", False,
+  "Passing a past test is no reason to remove a layer."),
+ ("Wait for a real incident to show whether the new tools introduce new risks.", False,
+  "Waiting for incidents is the costliest way to find vulnerabilities.")],
+"""Red-teaming is continuous: repeat it for new capabilities and keep the attacks in regression suites.""",
+"""Keeping adversarial testing current.""","""New capability → red-team before launch, regression after.""",[JB, SDEP]))
+
+# ---------------- C06 identity and audit
+QS.append(Q("Q-D7-0016","D7-C06","intermediate",
+"""A company's CI pipeline stores a long-lived Anthropic API key as a CI secret, rotated once a year. Its CI platform has an identity provider that issues OIDC tokens.""",
+"""What should replace the static key?""",
+[("Workload identity federation, exchanging CI OIDC tokens for short-lived ones.", True,
+  "WIF replaces static keys with short-lived, workspace-scoped tokens tied to a service account and rule."),
+ ("A new API key each month, stored in the same CI secret store with stricter access.", False,
+  "More rotation helps, but static keys remain long-lived compared with federated tokens."),
+ ("An engineer's personal API key, so actions can be traced to a named person.", False,
+  "Agents and pipelines should act under their own identities, not personal credentials."),
+ ("The API key embedded in the repository's configuration so every run can find it.", False,
+  "Committing keys exposes them to anyone with repository access.")],
+"""Where an identity provider exists, workload identity federation issues short-lived, scoped tokens instead of static keys. WIF is one control, not a complete security solution.""",
+"""Choosing credentials for automated workloads.""","""API key as CI secret, rotated yearly → WIF.""",[WIF, AUTH], ts=True))
+
+QS.append(Q("Q-D7-0017","D7-C06","advanced",
+"""An auditor asks a team whether a production change was made by an engineer or by a coding agent. Today all agents run with the engineers' personal tokens, so the logs cannot tell the difference.""",
+"""Which TWO changes address this?""",
+[("Give agents their own service identities with least-privilege credentials.", True,
+  "Dedicated agent identities make every action attributable and limit what the agent can do."),
+ ("Log every security-relevant agent action with the acting identity.", True,
+  "Audit logs with identities answer who did what across people and agents."),
+ ("Ask engineers to note in commit messages when an agent made the change.", False,
+  "Self-reporting is unreliable and not auditable."),
+ ("Let agents keep using personal tokens but tag requests with the word \"agent\".", False,
+  "Tags on shared credentials can be forged or forgotten and still give agents personal privileges."),
+ ("Disable agents in production so all changes are made by named engineers.", False,
+  "This avoids the problem by removing the capability rather than making it auditable.")],
+"""Agents should act under their own identities with least privilege, and security-relevant actions should be logged for audit.""",
+"""Making agent actions attributable.""","""Bot or engineer? → dedicated agent identities + audit logs.""",[T_TAG, T_GATES, OCC, EG8], multi=2))

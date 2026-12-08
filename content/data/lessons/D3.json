@@ -1,0 +1,503 @@
+{
+  "chapters": [
+    {
+      "id": "D3-C01",
+      "domainId": "D3",
+      "order": 1,
+      "status": "validated",
+      "title": "Distributed tracing for agent loops and tool calls",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Telemetry and Instrumentation**: applying instrumentation practice to production Claude systems under debuggability and privacy requirements, including distributed traces for agent loops and tool calls, token and cost metrics, cache-performance diagnostics, grounding and reasoning traceability, structured log events, and content-capture configuration under privacy constraints such as zero-data-retention. [EXAM GUIDE]\n\nAnthropic offers OpenTelemetry (OTel) tracing at three levels, all in beta [OFFICIAL ANTHROPIC DOCS]:\n\n| Source | What it traces | How to enable |\n| --- | --- | --- |\n| **SDK tracing** (Anthropic client SDK) | Each request the SDK sends; client tools run by the tool runner; streams | Register a tracer provider in your app; spans go through your exporter |\n| **API tracing** (server side) | Each model request inside a call, server tools, MCP connector tools, Managed Agents turns | Admin adds a **destination** (OTLP/HTTP endpoint) in the Console; any client |\n| **Claude Code / Agent SDK** | `claude_code.interaction`, `claude_code.llm_request`, `claude_code.tool` (+ permission wait and execution), `claude_code.hook` | `CLAUDE_CODE_ENABLE_TELEMETRY=1`, exporters, and `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1` for traces |\n\nSpans use the OpenTelemetry **GenAI semantic conventions**, so many observability platforms understand them. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-EG-p06",
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-api",
+            "SRC-DOC-otel-sdk",
+            "SRC-DOC-otel-agent-sdk"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "An agent run is a tree: a turn contains several model requests, tool calls, subagents and hooks. Without a trace you see one slow, expensive request and can't tell whether the model, a tool, a permission wait or a subagent caused it. Traces turn \"the agent is slow\" into \"the `search_kb` tool took 9 s on 3 of 12 calls\". [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-otel-agent-sdk",
+            "SRC-DOC-otel-overview"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Trace / span:** a trace is one request's full record; a span is one step (model request, tool use). [OFFICIAL ANTHROPIC DOCS]\n- **Context propagation:** the API reads the W3C `traceparent` header. Call the SDK inside your own span and the SDK span nests under it, with the API span under that. If the sampled flag is off, the API emits **no** spans for that request. Non-W3C propagators (e.g. B3) need the W3C propagator added. [OFFICIAL ANTHROPIC DOCS]\n- **MCP propagation:** with the MCP connector, the API passes trace context to your MCP server so the server's spans nest under the API's. [OFFICIAL ANTHROPIC DOCS]\n- **Agent SDK nesting:** the SDK injects `TRACEPARENT` into the Claude Code subprocess; subagent spans nest under the parent's `claude_code.tool` span, so a delegation chain is one trace. `session.id` links several `query()` calls. Interactive CLI sessions ignore inbound `TRACEPARENT`; only Agent SDK and `claude -p` runs honour it. [OFFICIAL ANTHROPIC DOCS]\n- **Delivery semantics (API destinations):** at-least-once (deduplicate by trace + span ID), best effort (spans can be lost), retries on timeouts/408/429/5xx; a destination is disabled after a 3xx redirect or 24 h of failures, and spans are dropped while disabled. [OFFICIAL ANTHROPIC DOCS]\n- **Service naming:** Claude Code reports `service.name=claude-code` by default; override it and add resource attributes per agent; API spans use `service.name=claude-platform`. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-otel-api",
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-agent-sdk"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "**End-to-end trace for a tool-runner request** (from Anthropic's example) [OFFICIAL ANTHROPIC DOCS]:\n1. Your `answer_question` span starts and calls the tool runner (`anthropic.messages.tool_runner`).\n2. First request: client span `anthropic.messages.create` (SDK) → server span (API) → model request spans, with a server tool (web search) span in between.\n3. The model asks for a custom tool; the runner executes it (`anthropic.custom_tool_use get_weather`).\n4. Second request with the tool result; the model answers.\n\n**Agent SDK / Claude Code:** `claude_code.interaction` → `claude_code.llm_request` + `claude_code.tool` (→ `tool.blocked_on_user`, `tool.execution`) → nested subagent spans. Metrics export every 60 s and traces/logs every 5 s by default; short-lived processes should flush before exit, and export errors fail silently. [OFFICIAL ANTHROPIC DOCS]\n\n**Streams:** the SDK span for a stream ends when you finish reading or close it; spans you start while reading are siblings, so wrap both the call and the read loop in your own span. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-agent-sdk",
+            "SRC-DOC-otel-sdk"
+          ]
+        },
+        "example": {
+          "body": "Nest Claude calls under your own request span so one trace shows app → SDK → API. Python; requires the OpenTelemetry SDK and an OTLP exporter.\n\n```python\nimport anthropic\nfrom opentelemetry import trace\nfrom opentelemetry.sdk.trace import TracerProvider\nfrom opentelemetry.sdk.trace.export import BatchSpanProcessor\nfrom opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter\n\nprovider = TracerProvider()\nprovider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))   # endpoint from OTEL_* env vars\ntrace.set_tracer_provider(provider)            # register BEFORE the first traced call\ntracer = trace.get_tracer(\"claims-assistant\")\n\nclient = anthropic.Anthropic()                 # SDK picks up the registered provider\n\ndef answer(claim_id: str, question: str) -> str:\n    with tracer.start_as_current_span(\"answer_question\") as span:\n        span.set_attribute(\"app.claim_id_hash\", hash_id(claim_id))   # no raw PII in attributes\n        msg = client.messages.create(\n            model=\"claude-sonnet-5-5\", max_tokens=1024,\n            messages=[{\"role\": \"user\", \"content\": question}])\n        span.set_attribute(\"app.stop_reason\", msg.stop_reason)\n        return \"\".join(b.text for b in msg.content if b.type == \"text\")\n```\n\nWith an API destination configured too, the server-side spans join the same trace through the `traceparent` header the SDK sends. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-otel-sdk",
+            "SRC-DOC-otel-api"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08",
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "- Only need client-side latency and tokens, any platform the SDK supports → **SDK tracing**.\n- Need per-model-request detail, server tools, MCP tools, Managed Agents turns → **API tracing** (Claude API or Claude Platform on AWS).\n- Want one end-to-end view → **both**, sent to the same backend.\n- Running Claude Code or the Agent SDK → its own telemetry env vars; tag `service.name` per agent; propagate `TRACEPARENT` from your app.\n- Need a complete billing record → don't rely on spans (best effort); use usage/cost data.\n\n[OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-agent-sdk"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **SDK vs API tracing:** SDK needs code but no admin role; API needs an admin and a destination but covers any client and server-side detail.\n- **Sampling:** lower cost and volume vs missing the rare failing trace; turning sampling off on a request also suppresses API spans.\n- **Beta schema:** span names and attributes can change; pin SDK versions and version your dashboards.\n\n[OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE for the sampling judgement]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-sdk",
+            "SRC-DOC-otel-api"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Can't tell which tool makes agent turns slow\" → tool spans (`claude_code.tool`, `anthropic.custom_tool_use`).\n- \"API spans appear as separate traces from our app\" → propagate W3C `traceparent` / call SDK inside your span.\n- \"Some requests have no API spans\" → sampled flag off in `traceparent`.\n- \"Telemetry missing from short CI runs\" → flush before exit / shorter export intervals.\n- \"Duplicate spans in backend\" → at-least-once delivery; dedupe by trace and span ID.",
+          "sourceIds": [
+            "SRC-DOC-otel-api",
+            "SRC-DOC-otel-agent-sdk"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Using the `console` exporter under the Agent SDK; stdout is its message channel. [OFFICIAL ANTHROPIC DOCS]\n- Expecting interactive Claude Code sessions to honour `TRACEPARENT`. [OFFICIAL ANTHROPIC DOCS]\n- Treating traces as an audit-grade usage record. [OFFICIAL ANTHROPIC DOCS]\n- Forgetting a disabled destination drops spans permanently. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-otel-agent-sdk",
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-api"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Three sources: SDK tracing, API tracing (Console destination), Claude Code/Agent SDK telemetry.\n- W3C `traceparent`; sampled flag off → no API spans.\n- Claude Code spans: interaction → llm_request / tool / hook.\n- API delivery: at-least-once, best effort; disabled after 3xx or 24 h of failures.\n- All OTel export is beta.",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-api",
+            "SRC-DOC-otel-agent-sdk"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Which env var turns on Claude Code telemetry? *`CLAUDE_CODE_ENABLE_TELEMETRY=1`.*\n2. How do API spans join your app's trace? *Via the W3C `traceparent` header.*\n3. Where do subagent spans appear in an Agent SDK trace? *Under the parent's `claude_code.tool` span.*",
+          "sourceIds": [
+            "SRC-DOC-otel-agent-sdk",
+            "SRC-DOC-otel-api"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** An MCP-based agent is slow. You see API spans but no visibility inside your MCP server. What do you add?\n*Answer:* Instrument the MCP server and read the trace context the API passes, so its spans nest under the API's tool span.\n\n**Check 2.** A platform team wants spans from any client, including partner tools they don't control. SDK or API tracing?\n*Answer:* API tracing via a Console destination; it covers any client.",
+          "sourceIds": [
+            "SRC-DOC-otel-api"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D3-C02",
+      "domainId": "D3",
+      "order": 2,
+      "status": "validated",
+      "title": "Token, cost and cache-performance metrics",
+      "parts": {
+        "whatToKnow": {
+          "body": "Token and cost metrics and **cache-performance diagnostics** are named in the Telemetry skill area. [EXAM GUIDE]\n\nThe same request reports tokens in several places, and they don't all mean the same thing [OFFICIAL ANTHROPIC DOCS]:\n\n| Field | Includes cache tokens? |\n| --- | --- |\n| Messages API `usage.input_tokens` | **No**: only tokens after the last cache breakpoint |\n| `cache_read_input_tokens`, `cache_creation_input_tokens` | The cached parts |\n| OTel `gen_ai.usage.input_tokens` (API/SDK spans) | **Yes**: already includes cache reads and writes |\n| Claude Code metric/event `input_tokens` | **No**: cache in `cache_read_tokens` / `cache_creation_tokens` |\n| Managed Agents session `usage` | `input_tokens` uncached; plus `cache_read_input_tokens`, `cache_creation` by TTL, `list_cost`, `active_seconds`, `server_tool_use` |\n\nTotal input on the Messages API = `input_tokens` + `cache_read_input_tokens` + `cache_creation_input_tokens`. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-EG-p06",
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-claude-code",
+            "SRC-DOC-managed-agents-observability"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "Dashboards that mix these definitions double-count or under-count. A cache-hit-rate panel built on `input_tokens` alone will look wrong the moment caching works. And cost is driven by consumption, not headcount: in the tutorial's enterprise example, a team's spend spike turned out to be the most capable model running routine PR summaries, fixed by changing the default model rather than the cap. [OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-T34-managing-spend"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Counting tokens from spans:** sum spans from only one source per request. If both SDK and API spans exist, sum the API spans (SDK span kind `CLIENT`, API span `SERVER`). For Messages API, sum either `anthropic.messages.create` or `anthropic.model_request` spans, not both; add compaction usage attributes where present. For Managed Agents, sum `anthropic.model_request` and `anthropic.session.outcome_evaluation`. [OFFICIAL ANTHROPIC DOCS]\n- **Cache hit rate:** cache reads ÷ total input tokens. The Console's rate-limit chart shows the cache rate of input tokens. [OFFICIAL ANTHROPIC DOCS] Low hit rate → look for changing prefixes (tool or system edits, timestamps early in the prompt), prefixes under the minimum, or TTL expiry between calls. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE for the checklist order]\n- **Claude Code metrics:** `claude_code.token.usage` (by type, model, skill, plugin, agent), `claude_code.cost.usage` (USD), sessions, lines of code, commits, PRs, active time. [OFFICIAL ANTHROPIC DOCS]\n- **Managed Agents:** the session viewer shows per-session and per-thread cost and context; `usage.list_cost` is list-price cents; runtime cost is based on `active_seconds`. [OFFICIAL ANTHROPIC DOCS]\n- **Enterprise spend levers:** default model and effort, organization instructions, skills (load on demand), and agentic habits (tasks left running). Review spend before raising a cap. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-otel-claude-code",
+            "SRC-DOC-managed-agents-observability",
+            "SRC-T34-managing-spend"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "**A cost dashboard that holds up:**\n1. Ingest per-request usage (from responses or deduplicated spans) with dimensions: model, feature, tenant, prompt version, effort.\n2. Compute: uncached input, cache reads, cache writes, output, server tool uses; cost per request; **cost per successful task**.\n3. Derive: cache hit rate, output/input ratio, tokens per task, share of spend by model.\n4. Alert on cost per task and cache hit rate, not only total spend (D3-C04).\n\nUse exported spans for analysis, but reconcile against billing data, because span delivery is best effort and callers can suppress spans. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE for the dashboard design]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview"
+          ]
+        },
+        "example": {
+          "body": "Compute true input, cache hit rate and cost from Messages API usage. TypeScript; prices are parameters, not hard-coded facts.\n\n```typescript\ntype Usage = { input_tokens: number; output_tokens: number;\n               cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };\ntype Price = { input: number; output: number; cacheRead: number; cacheWrite5m: number };  // $ per MTok\n\nexport function analyse(u: Usage, p: Price) {\n  const read = u.cache_read_input_tokens ?? 0;\n  const write = u.cache_creation_input_tokens ?? 0;\n  const totalInput = u.input_tokens + read + write;           // input_tokens excludes cache\n  const cacheHitRate = totalInput ? read / totalInput : 0;\n  const cost = (u.input_tokens * p.input + read * p.cacheRead + write * p.cacheWrite5m\n               + u.output_tokens * p.output) / 1_000_000;\n  return { totalInput, cacheHitRate, cost };\n}\n\n// Emit as metrics with dimensions you can slice by:\nmetrics.histogram(\"llm.cost_usd\", analyse(msg.usage, PRICES[model]).cost,\n                  { model, feature: \"claims_summary\", tenant, prompt_version: \"3.5.0\" });\n```\n\n[OFFICIAL ANTHROPIC DOCS] for the token fields; dimension names are illustrative [EDUCATIONAL INFERENCE].",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-prompt-caching"
+          ],
+          "language": "typescript"
+        },
+        "decisionFramework": {
+          "body": "- Cost up, traffic flat → which model/feature/tenant grew? Model mix or effort default changed? Cache hit rate fell?\n- Cache hit rate down → did tools/system prompt change? Is the prefix below the minimum? Are calls spaced beyond the TTL?\n- Output tokens up → effort/thinking changes after a model upgrade (re-baseline, D2-C06).\n- Spend request from a team → review usage before raising the cap.\n\n[OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-T34-managing-spend"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Response-level usage** is exact per request but must be collected by your code; **spans** are easy to export but best effort; **Console / Analytics** views are authoritative for spend but coarser.\n- **High-cardinality dimensions** (per-user) give precise attribution but raise metric costs; hash or aggregate.\n\n[OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-T34-managing-spend"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Cache hit rate computed from `input_tokens` looks near zero although caching works\" → `input_tokens` excludes cache.\n- \"Token totals from traces are double the bill\" → summed SDK and API spans, or both span levels.\n- \"Spend doubled after upgrade with same traffic\" → effort/thinking or model-mix change.\n- \"Team keeps hitting its cap\" → review model default and usage first.",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-T34-managing-spend"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Adding cache attributes to `gen_ai.usage.input_tokens` (it already includes them). [OFFICIAL ANTHROPIC DOCS]\n- Treating Managed Agents `active_seconds` as the sum of threads' time; overlapping activity is counted once (the `stats` object sums per thread). [OFFICIAL ANTHROPIC DOCS]\n- Reading cost per request instead of cost per **successful** task. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-managed-agents-observability"
+          ]
+        },
+        "mustRemember": {
+          "body": "- API `input_tokens` excludes cache; OTel `gen_ai.usage.input_tokens` includes it.\n- Sum one span source per request; dedupe by trace+span ID.\n- Claude Code: `claude_code.token.usage`, `claude_code.cost.usage`.\n- Managed Agents: session `usage` with `list_cost`, `active_seconds`.",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-claude-code",
+            "SRC-DOC-managed-agents-observability"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Formula for total input on the Messages API? *input + cache read + cache creation.*\n2. Which Claude Code metric gives USD? *`claude_code.cost.usage`.*\n3. One spend lever besides a cap? *Default model, effort, org instructions, skills.*",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-otel-claude-code",
+            "SRC-T34-managing-spend"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** Your Grafana panel shows cache hit rate = cache_read / gen_ai.usage.input_tokens and reports 45%, but the bill implies ~80% of input is cached. What's wrong?\n*Answer:* Possibly double-counting spans (SDK + API, or request + model_request levels), inflating the denominator; sum one source and dedupe.\n\n**Check 2.** Name three dimensions every cost metric should carry.\n*Answer:* Model, feature/endpoint, tenant (also prompt version and effort).",
+          "sourceIds": [
+            "SRC-DOC-otel-overview"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D3-C03",
+      "domainId": "D3",
+      "order": 3,
+      "status": "validated",
+      "title": "Structured logs, traceability and privacy-safe content capture",
+      "parts": {
+        "whatToKnow": {
+          "body": "The Telemetry skill area includes **grounding and reasoning traceability, structured log events, and content-capture configuration under privacy constraints such as zero-data-retention**. [EXAM GUIDE]\n\n**Content modes** for API destinations and SDK clients [OFFICIAL ANTHROPIC DOCS]:\n- **Metadata only** (default; SDK `metadata_only`): IDs, timing, status, token counts, and names you choose (agents, tools, MCP servers).\n- **Full content** (SDK `content`): adds prompts and responses. Each span holds up to **0.75 MB** of content by default; over the limit, content is shortened and `anthropic.content.truncated=true`.\n- Organizations with a **HIPAA, FERPA or K-12** restriction export **metadata only** from destinations regardless of the setting (SDK spans aren't affected).\n- With **zero data retention (ZDR)** you can still use Full content for Messages API requests: the API holds exported content only in memory until delivered. **Managed Agents isn't ZDR-eligible**, and OTel doesn't change its retention.\n- Your observability platform stores exported content under **its own** retention and access controls.\n\n**Claude Code / Agent SDK** telemetry is structural by default; content needs opt-in gates: `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT`, `OTEL_LOG_RAW_API_BODIES`. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-EG-p06",
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-claude-code",
+            "SRC-DOC-otel-agent-sdk"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "Debugging and evals want full content; privacy and regulation want minimal content. You must be able to justify each content field you export and know where it ends up. The tutorial makes a related point for Claude apps: recording must be on **before** members get access, because gaps can't be filled later, and shortening retention deletes history permanently. [OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-T34-visibility-what-you-can-measure"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Structured log events (Claude Code):** `claude_code.user_prompt`, `api_request`, `api_error`, `tool_decision`, `tool_result`, `mcp_server_connection`, `permission_mode_changed`, and more; they carry `trace_id`/`span_id` when trace context is set, so events join spans. [OFFICIAL ANTHROPIC DOCS]\n- **End-user attribution:** identity attributes describe the credential, not the end user; inject end-user identity as resource attributes per `query()` (percent-encoded) to build a per-user audit trail for a SIEM. [OFFICIAL ANTHROPIC DOCS]\n- **Conversation linking:** SDK `conversation_id` → `gen_ai.conversation.id`, exported in **both** content modes, so never put personal data in it. [OFFICIAL ANTHROPIC DOCS]\n- **Grounding traceability:** keep citations and retrieved source IDs with each response (D2-C08). [OFFICIAL ANTHROPIC DOCS]\n- **Reasoning traceability:** on current models thinking text is omitted by default; `thinking.display: \"summarized\"` returns summaries you can log for review. [OFFICIAL ANTHROPIC DOCS]\n- **Claude apps (Enterprise):** Compliance API = content plus audit-log events; audit logs = metadata only; retention window = org-wide; OpenTelemetry = operational telemetry. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-otel-claude-code",
+            "SRC-DOC-otel-agent-sdk",
+            "SRC-DOC-otel-sdk",
+            "SRC-DOC-citations",
+            "SRC-DOC-opus-5-5-migration",
+            "SRC-T34-visibility-what-you-can-measure"
+          ]
+        },
+        "howItWorks": {
+          "body": "**Design the capture policy per field:**\n\n| Field | Default | Capture when | Controls |\n| --- | --- | --- | --- |\n| IDs, timings, tokens, status, tool names | Always | Always | None needed |\n| Tool inputs (paths, commands) | Off | Security audit needs it | `OTEL_LOG_TOOL_DETAILS`; scrub secrets |\n| Prompts / responses | Off | Debugging, eval building, approved backend | Full content mode or prompt gates; size limits; restricted backend access |\n| Raw API bodies | Off | Short, targeted investigations | `OTEL_LOG_RAW_API_BODIES`, time-boxed |\n| Citations / source IDs | On (in app logs) | Always for grounded apps | App logging |\n\nThe defaults come from the docs [OFFICIAL ANTHROPIC DOCS]; the \"capture when\" column is an [EDUCATIONAL INFERENCE] policy pattern.",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-claude-code",
+            "SRC-DOC-otel-agent-sdk"
+          ]
+        },
+        "example": {
+          "body": "Enable Agent SDK telemetry with tool details for audit but no prompt or tool content, and attribute events to the end user. Python.\n\n```python\nimport urllib.parse\nfrom claude_agent_sdk import query, ClaudeAgentOptions\n\ndef options_for(user_id_hash: str, tenant: str) -> ClaudeAgentOptions:\n    attrs = \",\".join(f\"{k}={urllib.parse.quote(v, safe='')}\" for k, v in {\n        \"service.name\": \"claims-agent\",\n        \"enduser.id\": user_id_hash,          # hashed, never an email\n        \"tenant.id\": tenant,\n    }.items())\n    return ClaudeAgentOptions(env={\n        \"CLAUDE_CODE_ENABLE_TELEMETRY\": \"1\",\n        \"CLAUDE_CODE_ENHANCED_TELEMETRY_BETA\": \"1\",\n        \"OTEL_TRACES_EXPORTER\": \"otlp\",\n        \"OTEL_LOGS_EXPORTER\": \"otlp\",\n        \"OTEL_METRICS_EXPORTER\": \"otlp\",\n        \"OTEL_EXPORTER_OTLP_PROTOCOL\": \"http/protobuf\",\n        \"OTEL_EXPORTER_OTLP_ENDPOINT\": \"https://otel-collector.internal:4318\",\n        \"OTEL_LOG_TOOL_DETAILS\": \"1\",        # tool names, paths, commands for the audit trail\n        # OTEL_LOG_USER_PROMPTS / OTEL_LOG_TOOL_CONTENT left unset: no content leaves the agent\n        \"OTEL_RESOURCE_ATTRIBUTES\": attrs,\n    })\n```\n\nIn Python the `env` option merges with the inherited environment; in TypeScript it replaces it. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-otel-agent-sdk",
+            "SRC-DOC-otel-claude-code"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08",
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "1. What question must the telemetry answer (debug, cost, audit, eval-building)?\n2. What is the least content that answers it?\n3. Is the organization under HIPAA/FERPA/K-12 restrictions (metadata only from destinations) or ZDR (Messages API full content still possible; Managed Agents not ZDR)?\n4. Who can read the backend, and what is its retention?\n5. How are end users identified without PII?\n\n[OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-agent-sdk"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Full content:** best debugging and eval material; highest privacy risk and storage cost.\n- **Metadata only:** safe by default; you may need to reproduce issues elsewhere.\n- **Sampling content:** full content on a small sampled share or only on failures balances both. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"HIPAA org set destination to Full content but sees no prompts\" → restricted orgs export metadata only.\n- \"ZDR customer wants prompts in traces\" → possible for Messages API; content held in memory until delivered; not for Managed Agents.\n- \"Security wants a per-user record of tool calls\" → `tool_decision`/`tool_result` events + end-user resource attributes → SIEM.\n- \"Conversation ID contains email address\" → exported in both modes; remove PII.",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-agent-sdk"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Assuming metadata-only means nothing sensitive; names you choose (tools, agents) are exported. [OFFICIAL ANTHROPIC DOCS]\n- Forgetting exported content inherits the backend's retention, not Anthropic's. [OFFICIAL ANTHROPIC DOCS]\n- Treating audit logs as content records. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-T34-visibility-what-you-can-measure"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Content modes: metadata only (default) / full content; 0.75 MB per span default.\n- HIPAA/FERPA/K-12 → destinations export metadata only.\n- ZDR: full content OK for Messages API (in-memory until delivery); Managed Agents not ZDR-eligible.\n- Claude Code content gates: `OTEL_LOG_USER_PROMPTS`, `..._TOOL_DETAILS`, `..._TOOL_CONTENT`, `..._RAW_API_BODIES`.",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-claude-code"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Default content mode? *Metadata only.*\n2. Which attribute flags shortened content? *`anthropic.content.truncated`.*\n3. Audit logs vs Compliance API? *Metadata-only events vs content plus audit events.*",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-T34-visibility-what-you-can-measure"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A bank wants to build evals from real traffic while keeping prompts out of its general logging stack. Design?\n*Answer:* Metadata-only to the general backend; a separate, access-restricted destination (or sampled SDK client) in Full content mode with short retention for eval building.\n\n**Check 2.** Which Claude Code events form a per-user tool audit trail?\n*Answer:* `tool_decision` and `tool_result` (plus `mcp_server_connection`, `permission_mode_changed`), with end-user identity added as resource attributes.",
+          "sourceIds": [
+            "SRC-DOC-otel-overview",
+            "SRC-DOC-otel-agent-sdk"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D3-C04",
+      "domainId": "D3",
+      "order": 4,
+      "status": "validated",
+      "title": "SLIs, SLOs, alerting and dashboards for LLM-backed services",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Production Monitoring and Alerting**: analyzing production signals from LLM-backed services to define service level indicators (SLIs) and SLOs, design alerting and dashboards (including token and cost telemetry), and detect quality drift, behavioural regressions, and anomalous usage, including drift after model updates. [EXAM GUIDE]\n\nAnthropic's docs give you the raw signals (stop reasons, error types, rate-limit headers, token usage, spans); defining SLIs and SLOs from them is engineering practice. This chapter is therefore mostly [EDUCATIONAL INFERENCE] built on those documented signals.\n\n**LLM service SLIs worth defining:**\n- **Availability:** share of requests that return a usable answer (HTTP success **and** `stop_reason` in an accepted set, e.g. `end_turn`). [OFFICIAL ANTHROPIC DOCS for stop reasons]\n- **Latency:** time to first token and total time, per model and feature.\n- **Quality:** online grader score, user feedback, citation coverage, task success rate.\n- **Safety:** refusal rate by category; guardrail block rate.\n- **Efficiency:** cost per successful task; cache hit rate; tokens per task.\n- **Capacity:** 429 rate and remaining rate-limit headroom.",
+          "sourceIds": [
+            "SRC-EG-p06",
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "whyItMatters": {
+          "body": "Classic SLOs (HTTP 5xx, latency) miss LLM-specific failures: a 200 response with `stop_reason: \"refusal\"` or a truncated answer is a failure for the user, and a cheaper, faster answer can still be a worse one. Alerting only on errors leaves quality and cost regressions invisible. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **SLI → SLO → error budget:** e.g. \"99.5% of claim-summary requests return a complete, non-refused answer within 8 s over 28 days\"; the budget is the remaining 0.5%.\n- **Burn-rate alerts:** page when the budget burns fast (e.g. 14× over 1 h), ticket when it burns slowly; avoids paging on noise.\n- **Symptom vs cause alerts:** page on user-facing symptoms (SLO burn); use cause signals (429s, cache hit rate, tool latency) for dashboards and diagnosis.\n- **Cost guardrail alerts:** cost per successful task and daily spend vs forecast; Managed Agents budgets show spend against a session budget. [OFFICIAL ANTHROPIC DOCS for session budgets]\n- **Rate-limit headroom:** `anthropic-ratelimit-*-remaining` headers trend toward zero before 429s appear. [OFFICIAL ANTHROPIC DOCS]\n\nAll bullets except the bracketed doc references are [EDUCATIONAL INFERENCE] (standard SRE practice).",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-managed-agents-observability"
+          ]
+        },
+        "howItWorks": {
+          "body": "**Dashboard layout (top to bottom):**\n1. SLO status and error-budget burn per user-facing feature.\n2. Golden signals: request rate, usable-answer rate, TTFT/total latency, 429/529 rates.\n3. Quality: grader score, refusal rate by category, truncation rate, citation coverage.\n4. Cost: cost per successful task, tokens per task, cache hit rate, spend by model/tenant.\n5. Breakdowns by model, prompt version, effort, tenant: so a canary or a model change is visible as its own line.\n\n**Alert routing:** page for SLO burn; ticket for cost-per-task drift and cache-hit drops; log-only for single-metric blips (see control bands in D3-C05). [LEARNING MODULE for tiered responses] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "example": {
+          "body": "Classify each request into SLI outcomes, then compute a burn rate. Python.\n\n```python\nUSABLE = {\"end_turn\", \"stop_sequence\"}          # tool_use / pause_turn are intermediate steps\n\ndef outcome(http_ok: bool, stop_reason: str | None, latency_s: float, slo_s: float = 8.0) -> str:\n    if not http_ok:                      return \"error\"\n    if stop_reason == \"refusal\":         return \"refused\"\n    if stop_reason in (\"max_tokens\", \"model_context_window_exceeded\"): return \"truncated\"\n    if stop_reason not in USABLE:        return \"other\"\n    return \"good\" if latency_s <= slo_s else \"slow\"\n\ndef burn_rate(outcomes: list[str], slo_target: float = 0.995) -> float:\n    bad = sum(o != \"good\" for o in outcomes) / max(len(outcomes), 1)\n    return bad / (1 - slo_target)       # 1.0 = burning exactly the budget; 14 over 1h = page\n\n# window = outcomes from the last hour for feature=\"claims_summary\", model=\"claude-sonnet-5-5\"\nif burn_rate(window) > 14: page(\"claims_summary SLO burn\")\n```\n\n[OFFICIAL ANTHROPIC DOCS] for the stop-reason values; the SLO logic is [EDUCATIONAL INFERENCE].",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons"
+          ],
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "1. List user journeys; pick 1-3 SLIs each that users would notice.\n2. Define \"good\" to include stop reason and quality, not just HTTP status.\n3. Set SLOs from a baseline period, not guesses.\n4. Page only on SLO burn; ticket on cost and cache drift; log single blips.\n5. Slice every panel by model and prompt version so changes are attributable.\n\n[EDUCATIONAL INFERENCE] applied to the monitoring scope in [EXAM GUIDE] and the control-band tiers in [LEARNING MODULE].",
+          "sourceIds": [
+            "SRC-EG-p06",
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Tight SLOs** catch issues early but page often; **loose** ones are quiet but slow.\n- **Quality SLIs from graders** are richer but cost money and need calibration (D5); **user-feedback SLIs** are cheap but sparse and biased.\n- **Per-tenant SLOs** protect big customers but multiply alerts.\n\n[EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-EG-p06"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Dashboards green, users complain answers are cut off\" → SLI ignores `stop_reason`.\n- \"Paged at 3 a.m. for one slow request\" → page on burn rate, not single events.\n- \"Spend doubled before anyone noticed\" → cost-per-task alert.\n- \"Can't see whether the new model caused the regression\" → slice by model / prompt version.",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Counting HTTP 200 as success. [OFFICIAL ANTHROPIC DOCS]\n- Alerting on raw spend without normalising by traffic. [EDUCATIONAL INFERENCE]\n- Treating `tool_use` stop reasons as final outcomes; they are steps in a loop. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons"
+          ]
+        },
+        "mustRemember": {
+          "body": "- LLM SLIs: usable-answer rate (stop_reason aware), latency (TTFT and total), quality, refusal rate, cost per successful task, cache hit rate, 429 rate.\n- Page on SLO burn; ticket on drift; log blips.\n- Slice by model, prompt version, effort, tenant.",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons",
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. Why isn't HTTP 200 enough for availability? *Refusals and truncations are 200s.*\n2. What's a burn-rate alert? *Alert on how fast the error budget is consumed.*",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** Write an availability SLI for a summarization API.\n*Answer:* Share of requests with HTTP success and `stop_reason` = `end_turn` (no refusal or truncation), within the latency target.\n\n**Check 2.** Which signal should page on-call: cache hit rate down 20%, or error budget burning 15× over the last hour?\n*Answer:* The burn rate; cache hit rate is a cost/cause signal for a ticket.",
+          "sourceIds": [
+            "SRC-DOC-stop-reasons"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D3-C05",
+      "domainId": "D3",
+      "order": 5,
+      "status": "validated",
+      "title": "Detecting drift, regressions and anomalous usage",
+      "parts": {
+        "whatToKnow": {
+          "body": "The Monitoring skill area ends with **detecting quality drift, behavioural regressions, and anomalous usage, including drift after model updates**. [EXAM GUIDE]\n\nThe tutorials teach **control bands** for this [LEARNING MODULE]:\n- Baseline = mean of the last 30 days of hourly readings; σ = standard deviation.\n- For a steady, bell-shaped metric about 1 in 6 readings land above 1σ, 1 in 44 above 2σ, 1 in 740 above 3σ; at ~720 readings a month that is ~4 a day above 1σ, ~16 a month above 2σ and ~1 a month above 3σ by chance alone.\n- **Western Electric rules** catch slow drift that never crosses 3σ: 4 of the last 5 readings above 1σ, or 8 in a row above the mean.\n- Tiered response: **1σ → log**, **2σ (or a drift rule) → Claude diagnoses read-only**, **3σ → Claude may act only via a PR or a pre-approved runbook** (e.g. rollback).\n- Detection is **deterministic** (no model involved); the script and the band config are version controlled and unit tested.",
+          "sourceIds": [
+            "SRC-EG-p06",
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "whyItMatters": {
+          "body": "LLM quality rarely fails like a server: it drifts. A model update, a prompt edit, a retrieval index change or a shift in user traffic can slowly lower quality or raise cost while every individual reading looks normal. Model updates also change cost and latency profiles (effort defaults, tokenization, thinking always on in newer models), so drift after upgrades is expected and must be measured. [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics",
+            "SRC-DOC-opus-5-5-migration"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Quality drift signals:** online grader scores, user feedback, refusal and truncation rates, citation coverage, answer length, tool-error rate. [EDUCATIONAL INFERENCE]\n- **Behavioural regression:** a change in what the system does (e.g. stops using a tool, starts asking clarifying questions) found by comparing distributions before and after a change. [EDUCATIONAL INFERENCE]\n- **Change annotations:** mark model, prompt, index and config deploys on every chart so drift can be tied to a change; slice by model and prompt version. [EDUCATIONAL INFERENCE]\n- **Anomalous usage:** sudden token or request spikes per key/tenant, unusual tool mixes, off-hours activity; per-user audit events (D3-C03) support security review. [OFFICIAL ANTHROPIC DOCS for audit events] [EDUCATIONAL INFERENCE]\n- **Closing the loop:** a breach writes an `intent.md` diagnosis into the triage queue; fixes add an eval for the incident so the regression is caught next time. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics",
+            "SRC-DOC-otel-agent-sdk",
+            "SRC-DOC-opus-5-5-migration"
+          ]
+        },
+        "howItWorks": {
+          "body": "**The tutorial's loop** [LEARNING MODULE]:\n1. Pick a metric with a stable baseline (CI failure rate, post-deploy 5xx rate, PR cycle time; for LLM apps, grader score or cost per task works the same way).\n2. A scheduled job runs the detection script hourly and prints the worst tier.\n3. `bands.yaml` maps tier → action and tool allowlist.\n4. Claude runs non-interactively (CI step or Agent SDK service) with that tier's permissions.\n5. Diagnosis lands as `intent.md`; a human triages: fix, schedule or dismiss (dismissals tune the bands).\n6. Shipped fixes add an eval.\n\n**After a model update:** freeze a pre-upgrade baseline window, run the eval suite on both models, canary, and watch the drift rules on quality and cost per task during ramp-up (D2-C06). [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "example": {
+          "body": "The tutorial's band config, applied to an LLM quality metric. YAML.\n\n```yaml\nmetric: claims_summary_grader_score_low_rate   # share of answers scored below 3/5 each hour\nbaseline: rolling_30d\nrules: western_electric\ntiers:\n  1sigma: { action: log }\n  2sigma: { action: diagnose,\n            tools: \"Read,Grep,Bash(gh run view *)\" }\n  3sigma: { action: propose,\n            routes: [pull_request, runbook:rollback-prompt-version] }\n```\n\nOnly the metric name and the rollback runbook differ from the tutorial's `ci_test_failure_rate` example; the detection logic stays deterministic, and Claude's permissions are set by tier. [LEARNING MODULE] [EDUCATIONAL INFERENCE for the LLM-metric adaptation]",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ],
+          "language": "yaml"
+        },
+        "decisionFramework": {
+          "body": "- Spike in one reading → 1σ log; don't page.\n- Sustained small shift → drift rules (2σ tier) → diagnose.\n- Large breach with a recent deploy in the window → 3σ → pre-approved rollback runbook.\n- New model or prompt → compare against a frozen baseline, not the rolling one (the rolling mean will absorb the change).\n- Spend spike per tenant/key → anomaly review; check for abuse or runaway agents.\n\n[LEARNING MODULE] [EDUCATIONAL INFERENCE for the frozen-baseline point]",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Rolling baselines** adapt to seasonality but slowly absorb real regressions; **frozen baselines** catch them but need manual refresh.\n- **Tight bands** catch more but are noisy (3σ still trips about once a month by chance). [LEARNING MODULE]\n- **Letting Claude act** shortens response time but must be limited to PRs and pre-approved runbooks. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Quality fell slowly over three weeks; no alert fired\" → drift rules (Western Electric), not just thresholds.\n- \"Alert fires daily for noise\" → 1σ should only log.\n- \"Agent auto-remediates production directly\" → restrict to PR or pre-approved runbook.\n- \"Regression after model upgrade hidden by rolling average\" → frozen pre-upgrade baseline.",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Using a model to decide whether a breach happened; detection should be deterministic. [LEARNING MODULE]\n- No eval added after the incident, so the same regression returns. [LEARNING MODULE]\n- Ignoring cost drift because quality is stable. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Bands from 30-day hourly mean and σ.\n- Chance exceedances: 1σ ~1 in 6; 2σ ~1 in 44; 3σ ~1 in 740.\n- Western Electric: 4 of 5 > 1σ; 8 in a row > mean.\n- Tiers: log / diagnose read-only / propose via PR or runbook.\n- Every fix adds an eval.",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. Which tier lets Claude act, and how? *3σ; only via PR or pre-approved runbook.*\n2. What catches slow drift under 3σ? *Western Electric rules.*",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** After a prompt change, the \"low grader score\" rate reads 1.2σ, 1.4σ, 0.9σ, 1.3σ, 1.1σ over five hours. Does anything fire, and what happens?\n*Answer:* Yes: 4 of the last 5 above 1σ is a drift rule, treated as 2σ → Claude diagnoses read-only and writes an intent.md for triage.\n\n**Check 2.** Why compare a model upgrade against a frozen baseline?\n*Answer:* A rolling 30-day mean gradually absorbs the new behaviour, hiding the regression.",
+          "sourceIds": [
+            "SRC-T34-closing-the-loop-on-metrics"
+          ]
+        }
+      }
+    }
+  ]
+}

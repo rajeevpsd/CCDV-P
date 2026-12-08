@@ -1,0 +1,653 @@
+{
+  "chapters": [
+    {
+      "id": "D6-C01",
+      "domainId": "D6",
+      "order": 1,
+      "status": "validated",
+      "title": "Cost modeling and forecasting from usage data",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Cost Architecture at Scale**: evaluating fleet-level optimization strategies using usage and cost data, including **cost modeling and forecasting, model routing and cascades across the Claude model family, caching strategy and cache diagnostics, batch-versus-realtime economics, and per-tenant budget enforcement**. [EXAM GUIDE]\n\nCurrent list prices per million tokens (input / output) [OFFICIAL ANTHROPIC DOCS]:\n| Model | Input | Output | Cache hit |\n| --- | --- | --- | --- |\n| Claude Fable 5.2 | $8 | $40 | $0.20 (0.025×) |\n| Claude Opus 5.5 | $4 | $20 | $0.20 (0.05×) |\n| Claude Sonnet 5.5 | $2 | $10 | $0.10 (0.05×) |\n| Claude Haiku 5.5 (prompt ≤100k tokens) | $0.10 | $0.50 | $0.01 (0.1×) |\n| Claude Haiku 5.5 (prompt >100k tokens) | $0.50 | $2.50 | $0.05 |\n\nCache writes cost 1.25× input (5-minute) or 2× (1-hour). Batch is 50% off input and output. US-only inference (`inference_geo: \"us\"`) adds 1.1×. Multipliers stack. Prices change; always check the pricing page. [OFFICIAL ANTHROPIC DOCS]\n\nNote: the tutorial lessons were recorded with earlier model IDs (e.g. `claude-haiku-4-5`, `claude-sonnet-5`, `claude-fable-5-1`); the principles hold, but use current IDs and prices. [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-EG-p07",
+            "SRC-DOC-pricing",
+            "SRC-T78-choosing-the-right-model"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "An agent resends everything on every request: tool definitions, system prompt, question and every prior tool result. The tutorial's Meridian agent needed 42 requests and 1,124,799 input tokens ($2.29) to answer one question; request 1 carried 606 input tokens and request 37 carried 47,905. [LEARNING MODULE] The docs put it as: a 40-turn task sends its first turn 40 times, so task cost grows roughly with the **square of turn count**. [OFFICIAL ANTHROPIC DOCS] Forecasts built on \"tokens per request\" miss this.",
+          "sourceIds": [
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-DOC-cost-and-intelligence"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Bill anatomy:** uncached input + cache writes + cache reads + output (+ server-tool fees such as web search, + code execution time). Tool use adds a hidden tool-use system prompt (e.g. 286 tokens on Opus 5.5 and Sonnet 5.5 with `tool_choice` auto). [OFFICIAL ANTHROPIC DOCS]\n- **Reading usage:** with caching on, `input_tokens` excludes cached prefix; true input = `input_tokens` + `cache_read_input_tokens` + `cache_creation_input_tokens`. [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]\n- **Cost per completed task**, not per token: a stronger model can finish with less work, and failed tasks still bill their tokens, then the retry. Price the **tail** (hardest tenth of tasks), not the median. [OFFICIAL ANTHROPIC DOCS]\n- **Output is 5× input** on current Haiku, Sonnet, Opus and Fable models, and in an agent loop each output token returns as input on every later turn; ask for the answer you'll read. [OFFICIAL ANTHROPIC DOCS]\n- **Tokenizer change:** Claude 4.7 and later models produce about 30% more tokens for the same text; re-baseline forecasts on migration. [OFFICIAL ANTHROPIC DOCS]\n- **Usage data:** the Admin API usage report groups tokens by API key, workspace, model, service tier and more, in `1m`/`1h`/`1d` buckets; the cost report gives USD by workspace or description. The newer Usage and Cost Analytics API is recommended for new integrations. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-pricing",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-usage-cost-api"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "A simple forecast model [EDUCATIONAL INFERENCE] built on [OFFICIAL ANTHROPIC DOCS] prices:\n\n`monthly_cost = Σ_workloads volume × cost_per_task`\n\n`cost_per_task = Σ_turns (uncached_in × p_in + cache_write × p_write + cache_read × p_read + out × p_out) × (1 + retry_rate)` × modifiers (batch 0.5, residency 1.1)\n\nCalibrate each term from production usage (per workload, model, prompt version): median and p90 turns, cache-read share, output tokens per turn, retry/failure rate. Forecast with volume growth and re-run when the model, prompt or tool set changes.",
+          "sourceIds": [
+            "SRC-DOC-pricing",
+            "SRC-DOC-usage-cost-api"
+          ]
+        },
+        "example": {
+          "body": "```python\n# USD per million tokens; verify against the pricing page before use.\nPRICES = {\n    \"claude-opus-5-5\":   {\"in\": 4.00, \"w5m\": 5.00, \"read\": 0.20, \"out\": 20.0},\n    \"claude-sonnet-5-5\": {\"in\": 2.00, \"w5m\": 2.50, \"read\": 0.10, \"out\": 10.0},\n    \"claude-haiku-5-5\":  {\"in\": 0.10, \"w5m\": 0.125, \"read\": 0.01, \"out\": 0.50},  # prompts <= 100k tokens\n}\n\ndef request_cost(model: str, usage) -> float:\n    p = PRICES[model]\n    return (usage.input_tokens * p[\"in\"]\n            + (usage.cache_creation_input_tokens or 0) * p[\"w5m\"]\n            + (usage.cache_read_input_tokens or 0) * p[\"read\"]\n            + usage.output_tokens * p[\"out\"]) / 1_000_000\n\ndef task_cost(model, usages, batch=False, us_only=False) -> float:\n    c = sum(request_cost(model, u) for u in usages)\n    return c * (0.5 if batch else 1) * (1.1 if us_only else 1)\n```\n\n[OFFICIAL ANTHROPIC DOCS] for prices and multipliers; the code is [EDUCATIONAL INFERENCE]. It assumes 5-minute cache writes and ignores server-tool fees.",
+          "sourceIds": [
+            "SRC-DOC-pricing",
+            "SRC-DOC-prompt-caching"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08",
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "- Forecasting a new feature → prototype, record usage per task on 20–50 real tasks, multiply by volume, add retry and growth.\n- Comparing models → cost per *completed* task on your traffic, including the tail.\n- Cost rising with no volume change → check turns per task, cache-read share, output length, tokenizer/model change.\n\n[OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-T78-choosing-the-right-model"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Per-token comparisons** are easy but mislead; **per-task** needs evals and outcome tracking. [OFFICIAL ANTHROPIC DOCS]\n- **Shorter outputs** save money twice in agent loops but can drop information the next step needs; test quality. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Cheaper model costs more in practice\" → failures, retries and more turns; compare cost per completed task. [OFFICIAL ANTHROPIC DOCS]\n- \"Agent cost grows faster than turns\" → resending history; caching / programmatic tool calling. [LEARNING MODULE]\n- \"Input token count dropped after enabling caching\" → `input_tokens` now excludes cached tokens. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Forgetting the 1.1× residency multiplier or Haiku 5.5's long-prompt price step above 100k tokens. [OFFICIAL ANTHROPIC DOCS]\n- Carrying forecasts across a tokenizer change. [OFFICIAL ANTHROPIC DOCS]\n- Using tutorial model IDs that have been superseded. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-pricing",
+            "SRC-T78-choosing-the-right-model"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Writes 1.25× (5m) / 2× (1h); reads 0.1× most models, 0.05× Opus/Sonnet 5.5, 0.025× Fable 5.2; batch 0.5×; US-only 1.1×.\n- Agent cost ≈ quadratic in turns.\n- Compare on cost per completed task; price the tail.",
+          "sourceIds": [
+            "SRC-DOC-pricing",
+            "SRC-DOC-cost-and-intelligence"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. True input with caching? *input_tokens + cache_read + cache_creation.*\n2. Output vs input price ratio on current models? *5×.*",
+          "sourceIds": [
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-DOC-cost-and-intelligence"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** Finance asks why a Haiku-based agent costs more per resolved ticket than the Opus-based pilot. What do you measure?\n*Answer:* Cost per resolved ticket including failed attempts, retries and escalations, plus turns per task; a cheaper model that fails more on hard tickets can cost more per completed task.\n\n**Check 2.** A Haiku 5.5 chat feature's cost jumped 5× for some users. What price rule is likely?\n*Answer:* Prompts over 100,000 tokens (including cache reads and writes) are billed at the higher Haiku 5.5 rate; compact before crossing it.",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-pricing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D6-C02",
+      "domainId": "D6",
+      "order": 2,
+      "status": "validated",
+      "title": "Model routing, cascades and effort across the Claude family",
+      "parts": {
+        "whatToKnow": {
+          "body": "The Exam Guide asks about **model routing and cascades across the Claude model family**. [EXAM GUIDE]\n\nThe tutorial's rules: run a simple eval of 20–30 representative examples, **work up the tiers** from Haiku and stop at the cheapest model whose output you'd ship, and **route different tasks to different models** inside the same endpoint (classify with Haiku, draft with Sonnet, reserve Opus for RFP responses). [LEARNING MODULE]\n\nThe current docs add, for **agent workloads**: start with Claude Opus 5.5 at its default effort (`medium`), try Haiku 5.5 first for high-volume work with checkable outputs, and compare on cost per completed task. [OFFICIAL ANTHROPIC DOCS] These don't conflict: the tutorial's \"start at Haiku\" is about simple single-call tasks; the docs' \"start at Opus 5.5\" is about multi-turn agents where a capable model finishes with less work. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-EG-p07",
+            "SRC-T78-choosing-the-right-model",
+            "SRC-DOC-cost-and-intelligence"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "On Anthropic's SWE-bench Pro subset, Sonnet 5.5 at `high` solved 87.6% at $0.11 per solved task, Opus 5.5 at `low` 87.4% at $0.12, and Opus 5.5 at `medium` 92.8% at $0.22, while Fable 5.1 at default solved 92.3% at $1.19. Routing and effort choices move cost by 10× for similar quality. [OFFICIAL ANTHROPIC DOCS] These are Anthropic-internal, directional results; measure on your own workload.",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "developerConcepts": {
+          "body": "- **Effort** controls how much work the model does (tokens, tool calls, thinking), not what it knows. Defaults: `medium` on Opus 5.5 and Haiku 5.5, `high` on other models; levels `low`, `medium`, `high`, `xhigh`, `max` (availability varies by model). Set via `output_config.effort`. [OFFICIAL ANTHROPIC DOCS]\n- **Effort or model?** If the model knew enough but didn't try hard enough (or tried too hard), change effort; change model only if effort didn't fix it. When you change models, **start again at the default effort**. [LEARNING MODULE]\n- **Cascade (re-run failures):** where outputs can be checked (tests, a verifier), run at `low` and re-run failures at `high`: about 40% lower cost than everything at `high` at the same pass rate in Anthropic's tests. [OFFICIAL ANTHROPIC DOCS]\n- **Advisor strategy:** a cheaper executor consults a stronger advisor (beta advisor tool) on hard decisions; it helps only if the executor actually consults, and the tool definition costs about 1,000 prompt tokens per request. [OFFICIAL ANTHROPIC DOCS]\n- **Orchestrator strategy:** delegate bulk work to cheaper subagents; it came out ahead only for routine work with a long cost tail or work larger than one context window. [OFFICIAL ANTHROPIC DOCS]\n- **Cache is per model:** switching models mid-conversation misses the cache. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-effort",
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code",
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-cache-diagnostics"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "1. Build an eval from real traffic (D5).\n2. Sweep effort on your current model first; most workloads end there. [OFFICIAL ANTHROPIC DOCS]\n3. Price candidate models at default effort, plus the stronger model at low effort.\n4. Route by task class (classification → Haiku; drafting → Sonnet; hard reasoning → Opus/Fable), or cascade by verifier result.\n5. Keep the routing decision per conversation, not per turn, to protect the cache.\n6. Re-check at every model release. [OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-T78-choosing-the-right-model",
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code"
+          ]
+        },
+        "example": {
+          "body": "A verifier-driven cascade: cheap first, escalate only failures.\n\n```typescript\nimport Anthropic from \"@anthropic-ai/sdk\";\nconst client = new Anthropic();\n\ntype Step = { model: string; effort: \"low\" | \"medium\" | \"high\" };\nconst LADDER: Step[] = [\n  { model: \"claude-haiku-5-5\", effort: \"medium\" },\n  { model: \"claude-opus-5-5\", effort: \"low\" },\n  { model: \"claude-opus-5-5\", effort: \"high\" },\n];\n\nexport async function solve(task: string, verify: (out: string) => boolean) {\n  for (const step of LADDER) {\n    const r = await client.messages.create({\n      model: step.model, max_tokens: 16000,\n      output_config: { effort: step.effort },\n      messages: [{ role: \"user\", content: task }],\n    } as any);\n    const text = r.content.flatMap((b) => (b.type === \"text\" ? [b.text] : [])).join(\"\");\n    metrics.record({ ...step, stop: r.stop_reason, usage: r.usage });\n    if (r.stop_reason === \"end_turn\" && verify(text)) return { text, step };\n  }\n  return { text: null, step: null }; // route to a person\n}\n```\n\n[OFFICIAL ANTHROPIC DOCS] for effort and the re-run-failures pattern; the ladder is [EDUCATIONAL INFERENCE]. Each rung is a fresh request, so there's no cache sharing across models.",
+          "sourceIds": [
+            "SRC-DOC-effort",
+            "SRC-DOC-cost-and-intelligence"
+          ],
+          "language": "typescript"
+        },
+        "decisionFramework": {
+          "body": "| Situation | Lever |\n| --- | --- |\n| Cost high, quality fine | Lower effort on the current model |\n| Quality short, effort already lowered | Restore effort |\n| Quality short at default effort | Next tier up, at its default effort |\n| Outputs are checkable | Cascade: low effort first, re-run failures higher |\n| Mixed task types in one endpoint | Route per task class |\n| Not on the latest model | Upgrade, then re-sweep effort |\n\n[OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code",
+            "SRC-T78-choosing-the-right-model"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Cascades** save on easy cases but add latency on hard ones (two or three attempts). [EDUCATIONAL INFERENCE]\n- **Routers** add a classification call and can misroute; measure end-to-end cost per completed task. [EDUCATIONAL INFERENCE]\n- **Effort too low** stops early and can cost more after re-prompting; too high overthinks. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Model knew the answer but stopped early\" → raise effort, not model. [LEARNING MODULE]\n- \"Moved to a bigger model and left effort at max\" → reset to default. [LEARNING MODULE]\n- \"Omitting effort on Opus 5.5 runs lower than on Opus 5\" → default is `medium` on Opus 5.5. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code",
+            "SRC-DOC-effort"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "commonTraps": {
+          "body": "- Picking the smartest model for everything. [LEARNING MODULE]\n- Switching models per turn in a cached conversation. [OFFICIAL ANTHROPIC DOCS]\n- Assuming effort is a strict token budget; it's a behavioral signal. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T78-choosing-the-right-model",
+            "SRC-DOC-effort",
+            "SRC-DOC-cache-diagnostics"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Effort = how hard; model = how capable.\n- Defaults: `medium` (Opus 5.5, Haiku 5.5), `high` (others).\n- Cascade low → high on verified failures (~40% cheaper in Anthropic's tests).\n- Route per task class; keep model stable within a conversation.",
+          "sourceIds": [
+            "SRC-DOC-effort",
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code",
+            "SRC-DOC-cost-and-intelligence"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. When should you change the model instead of effort? *When more effort didn't fix it: the model lacks the knowledge or capability.*\n2. Where does effort go in the request? *`output_config.effort`.*",
+          "sourceIds": [
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code",
+            "SRC-T78-what-is-thinking"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A document-processing endpoint classifies 50k files/day, drafts 2k client updates and writes 20 RFP responses. One model?\n*Answer:* No: route per task: classification on Haiku, drafts on Sonnet, RFPs on Opus (validated by evals).\n\n**Check 2.** A coding agent has unit tests as a verifier and runs everything at `high`. Cheaper with same pass rate?\n*Answer:* Run at `low` and re-run only failures at `high`.",
+          "sourceIds": [
+            "SRC-T78-choosing-the-right-model",
+            "SRC-DOC-cost-and-intelligence"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D6-C03",
+      "domainId": "D6",
+      "order": 3,
+      "status": "validated",
+      "title": "Caching strategy and cache diagnostics",
+      "parts": {
+        "whatToKnow": {
+          "body": "The Exam Guide names **caching strategy and cache diagnostics**. [EXAM GUIDE] In Anthropic's measurements prompt caching was usually the **largest** cost lever: turn it on before any other. [OFFICIAL ANTHROPIC DOCS]\n\nMechanics [OFFICIAL ANTHROPIC DOCS]:\n- The cache covers the prefix `tools` → `system` → `messages`, up to the block marked `cache_control`; **automatic caching** places breakpoints for you with one top-level `cache_control`.\n- Up to 4 explicit breakpoints; a **20-block lookback** per breakpoint.\n- Minimum cacheable length: 512 tokens on current models (Fable 5.2, Opus 5.5, Sonnet 5.5 and others), 1,024 on Sonnet 5, 4,096 on Haiku 4.5. Below it nothing is cached and no error says so.\n- Lifetimes: 5 minutes (default, refreshed on use) or 1 hour (`\"ttl\": \"1h\"`). Caches are per organization, per workspace (on the Claude API) and per model.",
+          "sourceIds": [
+            "SRC-EG-p07",
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-prompt-caching"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "Without caching, SWE-bench Pro runs cost 3.3× (Opus 5.5) and 3.1× (Sonnet 5.5) as much. Over a day of real traffic, agent loops read a median 84% of input from cache; below about 80%, look for something breaking it. [OFFICIAL ANTHROPIC DOCS] The tutorial's 14-tool agent cut input cost from $0.0554 to $0.0154 across eight questions by caching tool definitions with one line. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "developerConcepts": {
+          "body": "- **What invalidates:** tool definition changes invalidate everything; system changes invalidate system and messages; `tool_choice`, images, thinking configuration, `output_config.effort` and speed changes can invalidate; non-deterministic JSON key order breaks caches. [OFFICIAL ANTHROPIC DOCS]\n- **Break-even:** 5-minute writes pay back after one read; 1-hour writes after two. [OFFICIAL ANTHROPIC DOCS]\n- **Choosing TTL:** use 1-hour when about 1 turn in 20 follows a 5–60 minute pause (a person between turns) and few gaps exceed an hour; choose at conversation start. [OFFICIAL ANTHROPIC DOCS]\n- **Cache diagnostics (beta):** send `diagnostics.previous_message_id` and the API reports the earliest divergence: `model_changed`, `system_changed`, `tools_changed`, `messages_changed`, plus `previous_message_not_found` or `unavailable`, with an estimate of `cache_missed_input_tokens`. Fingerprints are hashes only. [OFFICIAL ANTHROPIC DOCS]\n- **Pre-warming:** a `max_tokens: 0` request writes the cache without generating output, lowering first-turn TTFT. [OFFICIAL ANTHROPIC DOCS]\n- **Adding tools mid-conversation** breaks the cache; declare with `defer_loading: true` from the start and let tool search load them. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-cache-diagnostics",
+            "SRC-DOC-troubleshooting-tool-use"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "Cache diagnosis [OFFICIAL ANTHROPIC DOCS]:\n| Diagnostics | Cache reads | Meaning |\n| --- | --- | --- |\n| `null` | high | Hit |\n| `null` | low/zero | Requests match but no entry: expired, or prefix below minimum |\n| `*_changed` | low/zero | Request changed; fix that type first |\n| `*_changed` | high | Late change; an earlier breakpoint still hit |\n\nCommon fixes: move timestamps and per-request IDs out of the system prompt into the user message; send tools in a fixed order with sorted-key schemas; keep model, thinking and effort constant within a conversation; append to history, never rewrite it.",
+          "sourceIds": [
+            "SRC-DOC-cache-diagnostics",
+            "SRC-DOC-prompt-caching"
+          ]
+        },
+        "example": {
+          "body": "```python\nimport anthropic, datetime\nclient = anthropic.Anthropic()\nSYSTEM = [{\"type\": \"text\", \"text\": LONG_POLICY_TEXT}]   # byte-stable: no timestamps here\nTOOLS = sorted(TOOL_DEFS, key=lambda t: t[\"name\"])      # fixed order\nTOOLS[-1] = {**TOOLS[-1], \"cache_control\": {\"type\": \"ephemeral\"}}\n\nprev_id = None\ndef turn(messages):\n    global prev_id\n    stamp = datetime.datetime.utcnow().isoformat()\n    messages[-1][\"content\"] = f\"[now: {stamp}]\\n\" + messages[-1][\"content\"]  # variable data goes last\n    r = client.beta.messages.create(\n        model=\"claude-sonnet-5-5\", max_tokens=4096, system=SYSTEM, tools=TOOLS,\n        messages=messages, diagnostics={\"previous_message_id\": prev_id},\n        betas=[CACHE_DIAGNOSTICS_BETA])   # take the exact beta header from the docs\n    u = r.usage\n    total_in = u.input_tokens + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0)\n    metrics.gauge(\"cache.read_share\", (u.cache_read_input_tokens or 0) / max(1, total_in))\n    if r.diagnostics and r.diagnostics.cache_miss_reason:\n        log.warning(\"cache miss: %s\", r.diagnostics.cache_miss_reason.type)\n    prev_id = r.id\n    return r\n```\n\n[OFFICIAL ANTHROPIC DOCS] for breakpoint placement, usage fields and diagnostics; check the cache-diagnostics page for the current beta header and SDK shape before use.",
+          "sourceIds": [
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-cache-diagnostics"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08",
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "- Read share < ~80% in an agent loop → run diagnostics; fix the earliest divergence.\n- Read share 0 with matching requests → prefix below minimum or TTL expired.\n- Users pause minutes between turns → 1-hour TTL.\n- First request slow (TTFT) → pre-warm.\n\n[OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-cache-diagnostics",
+            "SRC-DOC-prompt-caching"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **1-hour TTL** costs 2× to write; a miss bills the whole prefix at the write price. [OFFICIAL ANTHROPIC DOCS]\n- **Per-customer workspaces** isolate caches (no cross-tenant sharing), which may lower hit rates. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-prompt-caching"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Every request is a cache miss; system prompt has a timestamp\" → `system_changed`; move it. [OFFICIAL ANTHROPIC DOCS]\n- \"Router sends some turns to another model\" → `model_changed`; caches are per model. [OFFICIAL ANTHROPIC DOCS]\n- \"Short prompt, no cache hits, no errors\" → below minimum cacheable length. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-cache-diagnostics",
+            "SRC-DOC-prompt-caching"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Putting `cache_control` on the changing user message instead of the last stable block. [OFFICIAL ANTHROPIC DOCS]\n- Changing effort or thinking mid-conversation. [OFFICIAL ANTHROPIC DOCS]\n- Expecting caching to stop resending; it makes resends cheaper. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-cost-and-intelligence"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Cache first. Order: tools → system → messages.\n- Min 512 tokens on current models; 5m default, 1h option.\n- Diagnostics: `model_changed`, `system_changed`, `tools_changed`, `messages_changed`.\n- Target ≥80% read share in agent loops.",
+          "sourceIds": [
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-cache-diagnostics",
+            "SRC-DOC-cost-and-intelligence"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Break-even reads for 1-hour cache? *Two.*\n2. What does `max_tokens: 0` do? *Pre-warms the cache with no output.*",
+          "sourceIds": [
+            "SRC-DOC-pricing",
+            "SRC-DOC-prompt-caching"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A Go service sees random cache misses although tool definitions never change. Cause?\n*Answer:* Non-deterministic JSON key ordering when serializing; serialize schemas deterministically (diagnostics would report `tools_changed`).\n\n**Check 2.** An assistant's users often pause 10–20 minutes between messages; cache read share is 35%. Fix?\n*Answer:* Use the 1-hour TTL from the start of the conversation.",
+          "sourceIds": [
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-cache-diagnostics",
+            "SRC-DOC-cost-and-intelligence"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D6-C04",
+      "domainId": "D6",
+      "order": 4,
+      "status": "validated",
+      "title": "Batch vs real-time economics and per-tenant budget enforcement",
+      "parts": {
+        "whatToKnow": {
+          "body": "The Exam Guide lists **batch-versus-realtime economics** and **per-tenant budget enforcement**. [EXAM GUIDE]\n\nMessage Batches [OFFICIAL ANTHROPIC DOCS]: 50% off input and output; most batches finish in under an hour; results are available when all requests complete or after 24 hours; unfinished requests expire at 24 hours; up to 100,000 requests or 256 MB per batch; results retained 29 days. Batch discounts stack with caching; fast mode isn't available with batch.\n\nBudget controls [OFFICIAL ANTHROPIC DOCS]:\n- **Workspace spend and rate limits:** custom monthly spend and per-minute rate limits per workspace; reaching a spend limit returns HTTP 400 `invalid_request_error` (\"You have reached your specified workspace API usage limits\").\n- **Managed Agents session budgets:** a dollar cap per session; at the cap the session pauses with `stop_reason: budget_reached`.\n- **Agent SDK:** `max_budget_usd` / `maxBudgetUsd` ends the loop with `error_max_budget_usd`; subagent spend counts toward it.",
+          "sourceIds": [
+            "SRC-EG-p07",
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-pricing",
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-agent-loop"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "Half-price is the largest discount available for work that can wait, and per-tenant limits stop one customer's runaway agent from exhausting the organization's budget or rate limits for everyone else. [OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Batch fit:** evaluations, backfills, nightly classification, bulk summarization, anything with no user waiting. Not for interactive work or tight SLAs. [OFFICIAL ANTHROPIC DOCS]\n- **Refusals in batches** come back as succeeded results with `stop_reason: \"refusal\"`; check per row. [OFFICIAL ANTHROPIC DOCS]\n- **Per-tenant isolation options** [OFFICIAL ANTHROPIC DOCS + EDUCATIONAL INFERENCE]:\n  - A workspace per customer (docs note IAM policies can limit each principal to one customer's workspace); spend and rate limits per workspace; usage and cost reports group by workspace.\n  - Or app-level metering: attribute every request's usage to a tenant ID and enforce budgets in your gateway before calling the API.\n- **Claude Code workspace** is rate-limited separately and is the only workspace with per-user monthly spend limits. [OFFICIAL ANTHROPIC DOCS]\n- **Spend management for Claude Code / Enterprise** is covered in the T34 *Managing spend* lesson (D3). [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-streaming-refusals",
+            "SRC-DOC-workspaces",
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-usage-cost-api",
+            "SRC-T34-managing-spend"
+          ]
+        },
+        "howItWorks": {
+          "body": "**Batch-vs-realtime decision** [EDUCATIONAL INFERENCE] using [OFFICIAL ANTHROPIC DOCS] terms: if results can wait hours, and volume is high, batch at 50%; keep a real-time path for urgent items. Compute savings = 0.5 × real-time cost minus any operational cost of handling delay and expiry.\n\n**Per-tenant budget enforcement**, layered:\n1. **Gateway check (soft):** before each request, compare the tenant's month-to-date spend (from your own metering) with its plan; degrade (cheaper model, lower effort, queue to batch) at 80%, block at 100%.\n2. **Workspace limit (hard):** the API enforces the cap even if your gateway has a bug.\n3. **Per-run caps:** `max_budget_usd` for Agent SDK runs; session budgets for Managed Agents.\n4. **Reconcile** gateway metering with the cost report daily.",
+          "sourceIds": [
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-agent-loop",
+            "SRC-DOC-usage-cost-api"
+          ]
+        },
+        "example": {
+          "body": "```python\nclass TenantBudget:\n    def __init__(self, store, plans):\n        self.store, self.plans = store, plans    # store: month-to-date spend per tenant\n\n    def preflight(self, tenant: str, est_cost: float) -> str:\n        spent, cap = self.store.mtd(tenant), self.plans[tenant].monthly_usd\n        if spent + est_cost > cap:\n            return \"block\"                        # tell the user; offer upgrade\n        if spent > 0.8 * cap:\n            return \"degrade\"                      # e.g. smaller model or lower effort, or defer to batch\n        return \"allow\"\n\n    def record(self, tenant: str, model: str, usage) -> None:\n        self.store.add(tenant, request_cost(model, usage))   # from C01\n\n# Hard backstop: each tenant's traffic uses an API key in that tenant's workspace,\n# and the workspace has its own spend limit configured in the Console.\n```\n\n[EDUCATIONAL INFERENCE]; workspace spend limits as a backstop are [OFFICIAL ANTHROPIC DOCS].",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-workspaces"
+          ],
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "| Workload | Choice |\n| --- | --- |\n| User waiting | Real-time (stream) |\n| Nightly / bulk / evals | Batch (50%) + caching |\n| Mixed urgency | Real-time for urgent, batch for the rest |\n| Many customers, contractual budgets | Workspace per tenant or gateway metering + workspace cap |\n| Runaway agent risk | `max_budget_usd` or session budget + workspace spend limit |\n\n[OFFICIAL ANTHROPIC DOCS] [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-cost-and-intelligence"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Batch** halves price but gives up latency guarantees (up to 24 h). [OFFICIAL ANTHROPIC DOCS]\n- **Workspace per tenant** gives hard isolation and reports, but separates caches and adds key management; **gateway metering** is flexible but only as reliable as your code. [EDUCATIONAL INFERENCE] built on [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-prompt-caching"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Nightly job, cost matters, latency doesn't\" → Batch API. [OFFICIAL ANTHROPIC DOCS]\n- \"One tenant's agent loop exhausted org rate limits\" → per-workspace rate/spend limits. [OFFICIAL ANTHROPIC DOCS]\n- \"Requests failing with 400 'workspace API usage limits'\" → spend limit reached, not a bug. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-rate-limits"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Treating a spend-limit 400 as retryable. [OFFICIAL ANTHROPIC DOCS]\n- Assuming batch results arrive in order or within minutes. [OFFICIAL ANTHROPIC DOCS]\n- Relying only on app-level metering with no API-side cap. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-batch-processing"
+          ]
+        },
+        "mustRemember": {
+          "body": "- Batch: 50% off; most < 1 h; expires 24 h; 100k requests / 256 MB; results 29 days.\n- Workspace spend + rate limits per tenant; 400 at spend limit.\n- `max_budget_usd` (Agent SDK), session budgets (Managed Agents).",
+          "sourceIds": [
+            "SRC-DOC-batch-processing",
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-agent-loop"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Does batch stack with caching? *Yes.*\n2. Which workspace supports per-user monthly spend limits? *The Claude Code workspace.*",
+          "sourceIds": [
+            "SRC-DOC-pricing",
+            "SRC-DOC-workspaces"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A SaaS offers \"AI summaries\" with a monthly quota per customer. One customer's integration loops and burns $4,000 in a night. Design the controls.\n*Answer:* Gateway metering per tenant with degrade/block thresholds, plus a workspace (or key) per tenant with a hard spend and rate limit as backstop; alert on anomalous per-tenant spend (D3).\n\n**Check 2.** 300k support tickets need re-tagging this week. Approach?\n*Answer:* Message Batches (three batches of ≤100k), with a cached shared system prompt; check each result's `stop_reason`.",
+          "sourceIds": [
+            "SRC-DOC-rate-limits",
+            "SRC-DOC-batch-processing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D6-C05",
+      "domainId": "D6",
+      "order": 5,
+      "status": "validated",
+      "title": "Latency engineering: TTFT vs total latency, streaming and output length",
+      "parts": {
+        "whatToKnow": {
+          "body": "Exam Guide skill area **Latency Engineering**: analyzing the latency profile of a Claude application against a latency target, **distinguishing time-to-first-token from total latency**, and applying **streaming, parallel tool execution, cache checkpointing and effort-level tuning**. [EXAM GUIDE]\n\nThe docs define **baseline latency** (time to process the prompt and generate the response) and **time to first token (TTFT)** (time from sending to the first token, the metric that matters for responsiveness with streaming). Levers: choose the right model, optimize prompt and output length, and stream. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-EG-p07",
+            "SRC-DOC-reduce-latency"
+          ]
+        },
+        "whyItMatters": {
+          "body": "Users experience waiting, not tokens per second. A chat UI with an 8-second spinner feels broken even if total time is acceptable; the tutorial's Meridian app streams tool calls so the screen can say \"Looking up project…\" as soon as Claude picks a tool. [LEARNING MODULE] Optimize after quality: the docs advise engineering a prompt that works well first, then reducing latency. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T78-streaming-tool-calls-no-more-frozen-spinners",
+            "SRC-DOC-reduce-latency"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **TTFT drivers** [EDUCATIONAL INFERENCE + OFFICIAL ANTHROPIC DOCS]: input length (uncached prefix processing), model, queueing; caching and pre-warming lower TTFT for long prefixes. Server-side refusal fallback adds the declined attempt to TTFT.\n- **Total latency drivers:** output tokens (including thinking), number of turns and tool calls, tool execution time.\n- **Streaming:** `client.messages.stream(...)` returns server-sent events; a tool call arrives as `content_block_start` (with the tool name) then `input_json_delta` pieces then `content_block_stop`; `stream.get_final_message()` returns the finished message so the rest of the loop is unchanged. [LEARNING MODULE] Fine-grained tool streaming can be enabled per tool with `eager_input_streaming`. [OFFICIAL ANTHROPIC DOCS]\n- **Output length:** ask for concise answers (sentence/paragraph limits work better than word counts); `max_tokens` is a blunt cut-off. [OFFICIAL ANTHROPIC DOCS]\n- **Fast mode** (`speed: \"fast\"`): up to 2.5× output tokens per second on Fable 5.2 and Opus 5.5 at premium prices; switching speed mid-conversation misses the cache. [OFFICIAL ANTHROPIC DOCS]\n- **Elapsed-time awareness:** telling an agent time matters and showing elapsed time cut a single Opus 5.5 agent's time by 47% on the median task in Anthropic's test. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-reduce-latency",
+            "SRC-T78-streaming-tool-calls-no-more-frozen-spinners",
+            "SRC-DOC-streaming",
+            "SRC-DOC-pricing",
+            "SRC-DOC-cost-and-intelligence",
+            "SRC-DOC-prompt-caching"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "Latency profiling [EDUCATIONAL INFERENCE] using D3 traces:\n1. Set the target in user terms (e.g. first visible feedback < 1 s, answer < 6 s p90).\n2. Break each request into TTFT, generation time, tool time, and number of turns.\n3. Map the gap to a lever:\n   - TTFT too high → caching / pre-warm, shorter uncached prefix, smaller model, avoid fallback hops.\n   - Generation too long → shorter output, lower effort, fast mode, smaller model.\n   - Many sequential tool calls → parallel tools / programmatic tool calling (C06).\n   - Perceived wait → stream text and tool status.",
+          "sourceIds": [
+            "SRC-DOC-reduce-latency",
+            "SRC-DOC-prompt-caching"
+          ]
+        },
+        "example": {
+          "body": "Streaming a tool-using turn with a status line (TypeScript):\n\n```typescript\nconst STATUS: Record<string, string> = {\n  lookup_project_status: \"Looking up project…\",\n  get_permit_state: \"Checking permit…\",\n};\n\nconst stream = client.messages.stream({\n  model: \"claude-sonnet-5-5\", max_tokens: 4096, tools, messages,\n});\nstream.on(\"streamEvent\", (ev) => {\n  if (ev.type === \"content_block_start\" && ev.content_block.type === \"tool_use\") {\n    onStatus(STATUS[ev.content_block.name] ?? \"Working…\");   // show intent at once\n  }\n  if (ev.type === \"content_block_delta\" && ev.delta.type === \"text_delta\") {\n    appendToAnswer(ev.delta.text);                              // render text as it arrives\n  }\n});\nconst final = await stream.finalMessage();  // same shape as messages.create() returns\n```\n\n[LEARNING MODULE] for the event sequence and status-line pattern (the lesson uses Python's `stream.get_final_message()`); event handler names follow the TypeScript SDK and are [EDUCATIONAL INFERENCE], so check the SDK reference.",
+          "sourceIds": [
+            "SRC-T78-streaming-tool-calls-no-more-frozen-spinners",
+            "SRC-DOC-streaming"
+          ],
+          "language": "typescript"
+        },
+        "decisionFramework": {
+          "body": "- Users stare at a spinner → stream (text and tool status).\n- Long shared prefix, slow first token → cache + pre-warm.\n- Fast first token, slow completion → reduce output/effort, or fast mode if budget allows.\n- Agent takes many turns → parallel tools, programmatic tool calling, elapsed-time prompt.\n\n[OFFICIAL ANTHROPIC DOCS] [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-DOC-reduce-latency",
+            "SRC-T78-streaming-tool-calls-no-more-frozen-spinners",
+            "SRC-DOC-cost-and-intelligence"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Streaming** improves perceived latency, not total latency; it adds client complexity (partial JSON, mid-stream refusals). [OFFICIAL ANTHROPIC DOCS]\n- **Fast mode** buys speed at about twice the token price. [OFFICIAL ANTHROPIC DOCS]\n- **Smaller models** are faster but may need more turns or fail more. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-DOC-reduce-latency",
+            "SRC-DOC-cost-and-intelligence"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"p50 total latency fine, users complain it feels frozen\" → TTFT/perceived latency; stream. [LEARNING MODULE]\n- \"First request of a session slow, later fast\" → cold cache; pre-warm. [OFFICIAL ANTHROPIC DOCS]\n- \"Ask for 'under 50 words'\" → prefer sentence/paragraph limits. [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T78-streaming-tool-calls-no-more-frozen-spinners",
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-reduce-latency"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Optimizing latency before quality is established. [OFFICIAL ANTHROPIC DOCS]\n- Using `max_tokens` to shorten answers (it truncates mid-sentence). [OFFICIAL ANTHROPIC DOCS]\n- Assuming streaming reduces cost or total time. [EDUCATIONAL INFERENCE]",
+          "sourceIds": [
+            "SRC-DOC-reduce-latency"
+          ]
+        },
+        "mustRemember": {
+          "body": "- TTFT ≠ total latency.\n- Levers: model, prompt/output length, streaming; caching and pre-warm for TTFT.\n- Tool call stream: start (name) → input_json_delta → stop.\n- Fast mode: up to 2.5× output speed, premium price.",
+          "sourceIds": [
+            "SRC-DOC-reduce-latency",
+            "SRC-T78-streaming-tool-calls-no-more-frozen-spinners",
+            "SRC-DOC-pricing"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "quickRecall": {
+          "body": "1. Which event carries the tool name? *`content_block_start`.*\n2. Which metric matters most for perceived responsiveness? *TTFT.*",
+          "sourceIds": [
+            "SRC-T78-streaming-tool-calls-no-more-frozen-spinners",
+            "SRC-DOC-reduce-latency"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A legal Q&A tool with a 60k-token cached policy prefix has 4 s TTFT on the first question of each session and 0.8 s after. Fix?\n*Answer:* Pre-warm the cache at session start (`max_tokens: 0`), and consider the 1-hour TTL if sessions pause.\n\n**Check 2.** An internal agent's answers take 25 s; traces show 8 sequential read-only lookups. Biggest lever?\n*Answer:* Parallel tool execution (or programmatic tool calling); see C06.",
+          "sourceIds": [
+            "SRC-DOC-prompt-caching"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D6-C06",
+      "domainId": "D6",
+      "order": 6,
+      "status": "validated",
+      "title": "Parallel tools, programmatic tool calling, effort and thinking for latency and cost",
+      "parts": {
+        "whatToKnow": {
+          "body": "The Exam Guide's latency levers include **parallel tool execution, cache checkpointing and effort-level tuning**. [EXAM GUIDE]\n\n- **Parallel tool use:** Claude can put several `tool_use` blocks in one response, by default. The tutorial's site check took 19.9 s one call at a time and 10.8 s with parallel calls. [LEARNING MODULE]\n- **Programmatic tool calling (PTC):** Claude writes a script that calls your tools inside the code execution tool's container, and only what the script prints reaches Claude. Meridian's question went from 42 requests / 1,124,799 input tokens / $2.29 to 3 requests / 28,486 tokens / $0.0667. [LEARNING MODULE]\n- **Thinking:** on current models thinking is adaptive; control depth with effort in `output_config`; use `display: \"summarized\"` to see a summary. Use it for multi-step logic and trade-offs; skip it for simple classification or extraction. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-EG-p07",
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-T78-what-is-thinking"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "whyItMatters": {
+          "body": "Tool-heavy agents spend most of their time waiting on tools and most of their money re-reading tool results. Parallelism attacks wall-clock time; PTC attacks tokens; effort attacks both. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows"
+          ]
+        },
+        "developerConcepts": {
+          "body": "- **Handle every `tool_use` block** and return **all results in one user message**; one result per message teaches Claude to call tools one at a time, and missing results cause API errors. [LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]\n- **Run independent, read-only calls concurrently**; run state-changing or ordered calls sequentially. Return failures as `tool_result` with `is_error: true` so one failure doesn't kill the loop. [LEARNING MODULE]\n- `disable_parallel_tool_use` limits Claude to one call per response; set it on the request that returns `tool_use`. [OFFICIAL ANTHROPIC DOCS]\n- **PTC setup:** add the code execution tool, mark callable tools with `allowed_callers` naming `code_execution_20260120` or later, send the `container` ID back each turn, and describe each tool's result shape. As of October 2026 PTC doesn't support `strict: true` tools or `disable_parallel_tool_use`. Best for independent lookups; little help when Claude must reason over each result before the next call. [LEARNING MODULE]\n- **Cache checkpointing:** a breakpoint on the last stable block (often the last tool) keeps every turn's prefix cheap and fast; in long loops add a second breakpoint so the 20-block lookback still finds earlier writes. [OFFICIAL ANTHROPIC DOCS]\n- **Effort for latency:** lower effort means fewer and terser tool calls and less thinking; on Sonnet 5.5 the docs suggest `medium` or `low` for chat and latency-sensitive work. Set `max_tokens` with room for thinking. [OFFICIAL ANTHROPIC DOCS]\n- **Claude Code:** `/effort`, `--effort`, `effortLevel` setting, `CLAUDE_CODE_EFFORT_LEVEL`, and per-skill/subagent `effort` frontmatter; admins can cap maximum effort per model on Enterprise. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-DOC-parallel-tool-use",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-DOC-prompt-caching",
+            "SRC-DOC-effort",
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code"
+          ],
+          "timeSensitive": true,
+          "verifiedOn": "2026-12-08"
+        },
+        "howItWorks": {
+          "body": "Order of application [LEARNING MODULE] + [EDUCATIONAL INFERENCE]:\n1. **Caching first** (one line on the last tool).\n2. **Parallel tools** for independent lookups (fix the loop to return all results together).\n3. **PTC** when many independent calls return bulky data the model doesn't need to read.\n4. **Effort sweep** for the latency/quality point you need.\n5. **Thinking** only where the task involves multi-step reasoning or trade-offs.",
+          "sourceIds": [
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-DOC-effort",
+            "SRC-T78-what-is-thinking"
+          ]
+        },
+        "example": {
+          "body": "The tutorial's parallel loop pattern (Python):\n\n```python\nfrom concurrent.futures import ThreadPoolExecutor\n\ndef run_tool(call):\n    result = {\"type\": \"tool_result\", \"tool_use_id\": call.id}\n    try:\n        result[\"content\"] = HANDLERS[call.name](**call.input)\n    except Exception as exc:\n        result[\"content\"] = f\"{call.name} failed: {exc}. Try a different input or tool.\"\n        result[\"is_error\"] = True\n    return result\n\nwhile True:\n    resp = client.messages.create(model=\"claude-sonnet-5-5\", max_tokens=4096,\n                                  tools=TOOLS, messages=messages)\n    if resp.stop_reason != \"tool_use\":\n        break\n    calls = [b for b in resp.content if b.type == \"tool_use\"]   # every call, not just the first\n    with ThreadPoolExecutor() as pool:\n        results = list(pool.map(run_tool, calls))               # independent, read-only lookups\n    messages.append({\"role\": \"assistant\", \"content\": resp.content})\n    messages.append({\"role\": \"user\", \"content\": results})        # all results in ONE message\n```\n\n[LEARNING MODULE]; model ID updated to a current model.",
+          "sourceIds": [
+            "SRC-T78-parallel-tool-calling-cut-the-latency"
+          ],
+          "language": "python"
+        },
+        "decisionFramework": {
+          "body": "| Pattern in traces | Lever |\n| --- | --- |\n| Several independent lookups, sequential | Parallel tool calls |\n| Dozens of lookups, bulky results, simple aggregation | Programmatic tool calling |\n| Each result changes the next decision | Keep classic loop; cache; tune effort |\n| Overthinking / extra steps | Lower effort |\n| Stops early / unfinished | Raise effort |\n| Simple classification with thinking on | Lower effort (thinking is adaptive) |\n\n[LEARNING MODULE] [OFFICIAL ANTHROPIC DOCS]",
+          "sourceIds": [
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code",
+            "SRC-DOC-effort"
+          ]
+        },
+        "tradeOffs": {
+          "body": "- **Parallel execution** is unsafe for state-changing or ordered tools. [LEARNING MODULE]\n- **PTC** adds code-execution charges and feature incompatibilities (no `strict` tools). [LEARNING MODULE]\n- **Lower effort** speeds up and saves money but can stop early; re-check quality with evals. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code"
+          ]
+        },
+        "examSignals": {
+          "body": "- \"Claude makes fewer parallel calls than expected\" → results sent in separate messages. [LEARNING MODULE]\n- \"One failed tool crashes the loop\" → return `is_error: true` results. [LEARNING MODULE]\n- \"41 tool calls, 1.1M input tokens for one answer\" → programmatic tool calling. [LEARNING MODULE]\n- \"Effort parameter placed next to `thinking`\" → it goes in `output_config`. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-T78-what-is-thinking"
+          ]
+        },
+        "commonTraps": {
+          "body": "- Reading only the first `tool_use` block. [LEARNING MODULE]\n- Running write tools concurrently. [LEARNING MODULE]\n- Turning on PTC for strict tools. [LEARNING MODULE]\n- Leaving effort at max after switching models. [LEARNING MODULE]",
+          "sourceIds": [
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code"
+          ]
+        },
+        "mustRemember": {
+          "body": "- All results in one user message; `is_error: true` on failures.\n- PTC: code execution tool + `allowed_callers` + container ID; only printed output reaches Claude.\n- Effort goes in `output_config`; thinking is adaptive on current models.",
+          "sourceIds": [
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-T78-what-is-thinking"
+          ]
+        },
+        "quickRecall": {
+          "body": "1. Meridian site check, sequential vs parallel? *19.9 s vs 10.8 s.*\n2. What reaches Claude under PTC? *Only what the script prints.*",
+          "sourceIds": [
+            "SRC-T78-parallel-tool-calling-cut-the-latency",
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows"
+          ]
+        },
+        "knowledgeChecks": {
+          "body": "**Check 1.** A utilization report agent calls `get_employee_hours` 40 times and reasons only over the totals. Which lever cuts cost most, and what must change?\n*Answer:* Programmatic tool calling: add the code execution tool, set `allowed_callers` on the tools, describe result shapes, and pass the container ID back; the 40 timesheets stay in the script.\n\n**Check 2.** After switching from Haiku to Opus 5.5 at `max`, a simple tagging task is slower and pricier with no quality gain. Fix?\n*Answer:* Reset to Opus 5.5's default effort (`medium`) or lower; better still, re-check whether Haiku at a higher effort meets the bar.",
+          "sourceIds": [
+            "SRC-T78-cut-the-cost-of-tool-heavy-workflows",
+            "SRC-T78-choosing-the-right-effort-level-in-claude-code",
+            "SRC-DOC-effort"
+          ]
+        }
+      }
+    }
+  ]
+}
