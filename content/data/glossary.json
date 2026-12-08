@@ -1,0 +1,1264 @@
+{
+  "terms": [
+    {
+      "id": "G-agent-loop",
+      "term": "Agent loop",
+      "definition": "The cycle an agent repeats: call the model, run the tools it asks for, return the results, and call the model again until it finishes the task or hits a limit.",
+      "domainIds": [
+        "D1"
+      ],
+      "sourceIds": [
+        "SRC-DOC-agent-loop",
+        "SRC-DOC-building-effective-agents"
+      ],
+      "developerNote": "Put limits on the loop (turns, budget, time) so one prompt can't run forever.",
+      "relatedTermIds": [
+        "G-tool-use",
+        "G-stop-reason"
+      ]
+    },
+    {
+      "id": "G-agent-skill",
+      "term": "Agent Skill",
+      "definition": "A folder with a SKILL.md file of instructions, plus optional scripts and resources, that Claude loads only when a task calls for it.",
+      "domainIds": [
+        "D1"
+      ],
+      "sourceIds": [
+        "SRC-T12-sharing-skills",
+        "SRC-T12-skills-as-institutional-knowledge",
+        "SRC-T12-validating-skills-for-plugins"
+      ],
+      "developerNote": "Skills package team know-how so it's applied the same way every time.",
+      "relatedTermIds": [
+        "G-plugin"
+      ],
+      "confusedWith": [
+        {
+          "termId": "G-plugin",
+          "distinction": "A skill is one capability; a plugin is a distributable bundle that can hold skills, commands, agents, hooks and MCP servers."
+        }
+      ]
+    },
+    {
+      "id": "G-agent-team",
+      "term": "Agent teams (Claude Code)",
+      "definition": "An experimental Claude Code feature in which several Claude Code sessions work as a team, coordinating through a shared task list and messaging each other.",
+      "domainIds": [
+        "D1",
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-DOC-agent-teams",
+        "SRC-T78-parallel-sessions-and-subagents"
+      ],
+      "relatedTermIds": [
+        "G-subagent",
+        "G-git-worktree"
+      ]
+    },
+    {
+      "id": "G-postmortem",
+      "term": "Blameless postmortem",
+      "definition": "A write-up after an incident that records the timeline, impact, causes and follow-up actions, focused on fixing systems rather than blaming people.",
+      "domainIds": [
+        "D4"
+      ],
+      "sourceIds": [
+        "SRC-T56-draft-the-incident-postmortem",
+        "SRC-T56-support-incident-postmortem",
+        "SRC-DOC-postmortem-three-issues"
+      ],
+      "relatedTermIds": [
+        "G-triage"
+      ]
+    },
+    {
+      "id": "G-cache-diagnostics",
+      "term": "Cache diagnostics",
+      "definition": "Response fields that explain a cache miss, such as system_changed, and name where the request first differs from the cached prefix.",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-cache-diagnostics"
+      ],
+      "relatedTermIds": [
+        "G-prompt-caching"
+      ]
+    },
+    {
+      "id": "G-cache-read-tokens",
+      "term": "Cache read and cache write tokens",
+      "definition": "Usage fields that show how many input tokens were read from the prompt cache and how many were written to it. A falling read share means the cached prefix keeps changing.",
+      "domainIds": [
+        "D3",
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-prompt-caching",
+        "SRC-DOC-cache-diagnostics"
+      ],
+      "relatedTermIds": [
+        "G-prompt-caching"
+      ]
+    },
+    {
+      "id": "G-checkpointing",
+      "term": "Checkpointing (Claude Code)",
+      "definition": "Claude Code keeps checkpoints of file edits during a session so you can rewind code, the conversation, or both to an earlier point.",
+      "domainIds": [
+        "D4",
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-DOC-checkpointing"
+      ]
+    },
+    {
+      "id": "G-citations",
+      "term": "Citations",
+      "definition": "An API feature that makes Claude's answer point to the exact passages it used from documents or search results you provided.",
+      "domainIds": [
+        "D2"
+      ],
+      "sourceIds": [
+        "SRC-DOC-citations",
+        "SRC-DOC-search-results"
+      ],
+      "developerNote": "Citations make grounding checkable by people and by evals.",
+      "relatedTermIds": [
+        "G-grounding",
+        "G-rag"
+      ]
+    },
+    {
+      "id": "G-github-actions",
+      "term": "Claude Code GitHub Actions",
+      "definition": "Running Claude Code in your own GitHub Actions workflows, for example to respond to @claude mentions or review pull requests, under your own controls.",
+      "domainIds": [
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-DOC-cc-github-actions",
+        "SRC-T78-github-actions-and-code-review"
+      ],
+      "relatedTermIds": [
+        "G-code-review",
+        "G-headless-mode"
+      ],
+      "confusedWith": [
+        {
+          "termId": "G-code-review",
+          "distinction": "The GitHub Action runs in your own CI; managed Code Review runs on Anthropic's infrastructure."
+        }
+      ]
+    },
+    {
+      "id": "G-managed-agents",
+      "term": "Claude Managed Agents",
+      "definition": "Anthropic's hosted agent platform: you define an agent and its tools, and sessions run on Anthropic's infrastructure, which you follow through an event stream.",
+      "domainIds": [
+        "D1"
+      ],
+      "sourceIds": [
+        "SRC-T12-what-are-managed-agents",
+        "SRC-T12-building-your-first-managed-agent",
+        "SRC-DOC-ma-events"
+      ],
+      "developerNote": "Managed Agents isn't eligible for Zero Data Retention.",
+      "relatedTermIds": [
+        "G-permission-policy"
+      ]
+    },
+    {
+      "id": "G-code-review",
+      "term": "Code Review (managed)",
+      "definition": "Anthropic's managed pull-request review for Claude Code. It reads REVIEW.md from the base or default branch, never from the pull request's own changes, and isn't available with ZDR or the HIPAA configuration.",
+      "domainIds": [
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-DOC-code-review"
+      ],
+      "relatedTermIds": [
+        "G-github-actions",
+        "G-zdr"
+      ]
+    },
+    {
+      "id": "G-compaction",
+      "term": "Compaction",
+      "definition": "Summarising earlier parts of a long conversation once it reaches a token threshold, so the task can continue within the context window.",
+      "domainIds": [
+        "D1"
+      ],
+      "sourceIds": [
+        "SRC-DOC-compaction",
+        "SRC-DOC-compaction-threshold"
+      ],
+      "developerNote": "Write facts you can't lose to memory before compaction, or give custom compaction instructions.",
+      "relatedTermIds": [
+        "G-context-editing",
+        "G-memory-tool"
+      ],
+      "confusedWith": [
+        {
+          "termId": "G-context-editing",
+          "distinction": "Compaction summarises the conversation; context editing clears specific old content such as tool results."
+        }
+      ]
+    },
+    {
+      "id": "G-confidence-interval",
+      "term": "Confidence interval (eval scores)",
+      "definition": "A range that shows how much an eval score could move by chance given the number of questions, so you can tell a real change from noise.",
+      "domainIds": [
+        "D5"
+      ],
+      "sourceIds": [
+        "SRC-DOC-stats-evals"
+      ],
+      "relatedTermIds": [
+        "G-ci-eval-gate"
+      ]
+    },
+    {
+      "id": "G-connector",
+      "term": "Connector",
+      "definition": "A prebuilt integration, based on MCP, that lets Claude apps work with an external service such as a ticketing system or a document store.",
+      "domainIds": [
+        "D2",
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-T56-connectors"
+      ],
+      "relatedTermIds": [
+        "G-mcp"
+      ]
+    },
+    {
+      "id": "G-context-editing",
+      "term": "Context editing",
+      "definition": "An API feature that automatically clears older content, such as earlier tool results, from the context as a conversation grows.",
+      "domainIds": [
+        "D1",
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-context-editing"
+      ],
+      "relatedTermIds": [
+        "G-compaction",
+        "G-context-window"
+      ]
+    },
+    {
+      "id": "G-context-engineering",
+      "term": "Context engineering",
+      "definition": "Choosing and arranging the smallest set of high-signal tokens the model needs for each step: instructions, tools, retrieved data and history.",
+      "domainIds": [
+        "D1"
+      ],
+      "sourceIds": [
+        "SRC-DOC-effective-context-engineering",
+        "SRC-T12-context-management"
+      ],
+      "relatedTermIds": [
+        "G-context-window",
+        "G-compaction",
+        "G-memory-tool"
+      ]
+    },
+    {
+      "id": "G-context-window",
+      "term": "Context window",
+      "definition": "The amount of text, in tokens, the model can consider in one request: the system prompt, tools, conversation so far and the response it is writing.",
+      "domainIds": [
+        "D1",
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-context-windows",
+        "SRC-T12-how-context-affects-claude-s-performance-and-cos"
+      ],
+      "developerNote": "Long contexts cost more and can dilute attention; keep what each step needs.",
+      "relatedTermIds": [
+        "G-context-engineering",
+        "G-compaction",
+        "G-context-editing"
+      ]
+    },
+    {
+      "id": "G-contextual-retrieval",
+      "term": "Contextual Retrieval",
+      "definition": "An Anthropic technique that adds a short, model-written context to each chunk before embedding and BM25 indexing, which reduced retrieval failures in Anthropic's tests.",
+      "domainIds": [
+        "D2"
+      ],
+      "sourceIds": [
+        "SRC-DOC-contextual-retrieval"
+      ],
+      "relatedTermIds": [
+        "G-rag"
+      ]
+    },
+    {
+      "id": "G-control-band",
+      "term": "Control band",
+      "definition": "An expected range for a metric, such as cost per task or eval score. Values outside it trigger a set response instead of a debate.",
+      "domainIds": [
+        "D3"
+      ],
+      "sourceIds": [
+        "SRC-T34-closing-the-loop-on-metrics"
+      ],
+      "relatedTermIds": [
+        "G-slo"
+      ]
+    },
+    {
+      "id": "G-effort",
+      "term": "Effort",
+      "definition": "A request setting, output_config.effort, that tells the model how much work to put into a response, including how much it thinks. It's a behavioural signal, not a strict token budget.",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-effort",
+        "SRC-T78-choosing-the-right-effort-level-in-claude-code"
+      ],
+      "developerNote": "Lower effort for simple, high-volume tasks; raise it when the model stops too early.",
+      "relatedTermIds": [
+        "G-extended-thinking"
+      ]
+    },
+    {
+      "id": "G-ci-eval-gate",
+      "term": "Eval gate in CI",
+      "definition": "Running an eval suite on each change and blocking the merge or release when scores fall below an agreed bar.",
+      "domainIds": [
+        "D5",
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-T34-continuous-evals-in-ci",
+        "SRC-DOC-stats-evals"
+      ],
+      "developerNote": "Report uncertainty; small suites move by chance.",
+      "relatedTermIds": [
+        "G-eval",
+        "G-confidence-interval"
+      ]
+    },
+    {
+      "id": "G-eval",
+      "term": "Evaluation (eval)",
+      "definition": "A repeatable test of an AI system: tasks with inputs and success criteria, run through the system and scored by graders.",
+      "domainIds": [
+        "D5"
+      ],
+      "sourceIds": [
+        "SRC-DOC-develop-tests",
+        "SRC-DOC-demystifying-evals"
+      ],
+      "developerNote": "Start from real failures and success criteria you can measure.",
+      "relatedTermIds": [
+        "G-grader",
+        "G-ci-eval-gate"
+      ]
+    },
+    {
+      "id": "G-excessive-agency",
+      "term": "Excessive Agency (OWASP LLM06)",
+      "definition": "The OWASP risk of giving an LLM system more functionality, permissions or autonomy than its task needs.",
+      "domainIds": [
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-STD-owasp-llm-2025"
+      ],
+      "relatedTermIds": [
+        "G-least-privilege",
+        "G-prompt-injection"
+      ]
+    },
+    {
+      "id": "G-git-worktree",
+      "term": "Git worktree",
+      "definition": "A separate working directory on its own branch of the same repository, so parallel Claude Code sessions don't edit the same files. New worktrees branch from the default branch unless worktree.baseRef is set to head.",
+      "domainIds": [
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-DOC-cc-worktrees",
+        "SRC-T78-parallel-sessions-and-subagents"
+      ],
+      "relatedTermIds": [
+        "G-agent-team"
+      ]
+    },
+    {
+      "id": "G-grader",
+      "term": "Grader",
+      "definition": "The part of an eval that scores an output: code checks, a model acting as judge, or a person.",
+      "domainIds": [
+        "D5"
+      ],
+      "sourceIds": [
+        "SRC-DOC-demystifying-evals",
+        "SRC-DOC-develop-tests"
+      ],
+      "developerNote": "Prefer code graders where an exact check exists; calibrate model judges against people.",
+      "relatedTermIds": [
+        "G-llm-judge",
+        "G-eval"
+      ]
+    },
+    {
+      "id": "G-groundedness",
+      "term": "Groundedness metric",
+      "definition": "An eval measure of how much of an answer is supported by the retrieved or provided sources.",
+      "domainIds": [
+        "D5"
+      ],
+      "sourceIds": [
+        "SRC-DOC-reduce-hallucinations",
+        "SRC-EG-p06"
+      ],
+      "relatedTermIds": [
+        "G-grounding",
+        "G-hallucination"
+      ]
+    },
+    {
+      "id": "G-grounding",
+      "term": "Grounding",
+      "definition": "Keeping an answer supported by the sources it was given, and saying so when the sources don't contain the answer.",
+      "domainIds": [
+        "D2",
+        "D5"
+      ],
+      "sourceIds": [
+        "SRC-DOC-reduce-hallucinations",
+        "SRC-DOC-citations"
+      ],
+      "relatedTermIds": [
+        "G-citations",
+        "G-hallucination",
+        "G-groundedness"
+      ]
+    },
+    {
+      "id": "G-hallucination",
+      "term": "Hallucination",
+      "definition": "A confident statement that the sources or facts don't support.",
+      "domainIds": [
+        "D4",
+        "D5"
+      ],
+      "sourceIds": [
+        "SRC-DOC-reduce-hallucinations"
+      ],
+      "developerNote": "Allow the model to say it doesn't know, ask for quotes first, and check claims against sources.",
+      "relatedTermIds": [
+        "G-grounding"
+      ]
+    },
+    {
+      "id": "G-headless-mode",
+      "term": "Headless mode (claude -p)",
+      "definition": "Running Claude Code non-interactively from a script or CI job. --output-format json with --json-schema returns a structured_output field you can check.",
+      "domainIds": [
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-DOC-cc-headless",
+        "SRC-T78-scheduled-tasks-and-headless"
+      ],
+      "developerNote": "Without --bare, claude -p loads the project's hooks and .mcp.json servers.",
+      "relatedTermIds": [
+        "G-scheduled-task",
+        "G-github-actions"
+      ]
+    },
+    {
+      "id": "G-hook",
+      "term": "Hook (Claude Code)",
+      "definition": "A command or script that Claude Code runs at a set point, such as before a tool runs (PreToolUse) or after it (PostToolUse). A PreToolUse hook can block the call.",
+      "domainIds": [
+        "D7",
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-T56-hooks",
+        "SRC-DOC-cc-hooks",
+        "SRC-T56-hooks-as-approval-gates"
+      ],
+      "developerNote": "Hooks enforce rules every time; instructions in a prompt can be ignored.",
+      "relatedTermIds": [
+        "G-permission-mode",
+        "G-human-in-the-loop"
+      ]
+    },
+    {
+      "id": "G-human-in-the-loop",
+      "term": "Human-in-the-loop approval",
+      "definition": "A point in an agent workflow where a person must approve an action, such as a risky tool call, before it runs.",
+      "domainIds": [
+        "D1",
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-T56-hooks-as-approval-gates",
+        "SRC-DOC-ma-permission-policies"
+      ],
+      "developerNote": "Gate actions by risk; asking for everything trains people to click yes.",
+      "relatedTermIds": [
+        "G-permission-policy",
+        "G-hook"
+      ]
+    },
+    {
+      "id": "G-triage",
+      "term": "Incident triage",
+      "definition": "Quickly sorting an alert by impact and urgency, gathering the first evidence, and routing it to the right person.",
+      "domainIds": [
+        "D4"
+      ],
+      "sourceIds": [
+        "SRC-T56-triage-on-call-alerts-and-diagnose-incidents",
+        "SRC-T56-triage-escalations-automatically-and-alert-a-per"
+      ],
+      "relatedTermIds": [
+        "G-postmortem"
+      ]
+    },
+    {
+      "id": "G-least-privilege",
+      "term": "Least privilege",
+      "definition": "Giving each agent, tool and credential only the access its task needs.",
+      "domainIds": [
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-DOC-secure-deployment",
+        "SRC-DOC-mitigate-jailbreaks"
+      ],
+      "relatedTermIds": [
+        "G-excessive-agency",
+        "G-sandbox"
+      ]
+    },
+    {
+      "id": "G-llm-gateway",
+      "term": "LLM gateway",
+      "definition": "A proxy between Claude Code and the model provider that centralizes authentication, usage tracking, cost attribution and policy.",
+      "domainIds": [
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-DOC-llm-gateway"
+      ],
+      "relatedTermIds": [
+        "G-managed-settings"
+      ]
+    },
+    {
+      "id": "G-llm-judge",
+      "term": "LLM-as-judge",
+      "definition": "Using a model with a clear rubric to grade outputs that code can't check, such as tone or helpfulness.",
+      "domainIds": [
+        "D5"
+      ],
+      "sourceIds": [
+        "SRC-DOC-develop-tests",
+        "SRC-DOC-demystifying-evals"
+      ],
+      "developerNote": "Check judge agreement with human labels before trusting its scores.",
+      "relatedTermIds": [
+        "G-grader"
+      ]
+    },
+    {
+      "id": "G-managed-mcp",
+      "term": "Managed MCP allowlist",
+      "definition": "A managed setting that limits which MCP servers can run. Entries that match serverUrl or serverCommand enforce which servers run; a serverName entry is only a user-chosen label and is not a security control.",
+      "domainIds": [
+        "D8",
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-DOC-cc-managed-mcp"
+      ],
+      "relatedTermIds": [
+        "G-managed-settings",
+        "G-mcp"
+      ]
+    },
+    {
+      "id": "G-managed-settings",
+      "term": "Managed settings",
+      "definition": "Organization-wide Claude Code policy that users can't override, delivered as a managed settings file (for example through MDM) or as server-managed settings. Cloud sessions only receive server-managed settings.",
+      "domainIds": [
+        "D8",
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-DOC-cc-managed-settings",
+        "SRC-DOC-cc-settings"
+      ],
+      "relatedTermIds": [
+        "G-managed-mcp",
+        "G-llm-gateway"
+      ]
+    },
+    {
+      "id": "G-mcp-connector",
+      "term": "MCP connector (Messages API)",
+      "definition": "A Messages API feature that connects Claude to remote MCP servers over HTTPS (Streamable HTTP or SSE) directly from a request. It supports tool calls only; local STDIO servers can't be connected directly.",
+      "domainIds": [
+        "D2"
+      ],
+      "sourceIds": [
+        "SRC-DOC-mcp-connector"
+      ],
+      "developerNote": "Use the SDK's client-side MCP helpers for local servers, prompts or resources.",
+      "relatedTermIds": [
+        "G-mcp"
+      ],
+      "confusedWith": [
+        {
+          "termId": "G-connector",
+          "distinction": "The MCP connector is an API feature; connectors are integrations that people enable in Claude apps."
+        }
+      ]
+    },
+    {
+      "id": "G-memory-tool",
+      "term": "Memory tool",
+      "definition": "A tool that lets Claude read and write files in a memory directory you control, so information survives across sessions and outside the context window.",
+      "domainIds": [
+        "D1"
+      ],
+      "sourceIds": [
+        "SRC-DOC-memory-tool"
+      ],
+      "relatedTermIds": [
+        "G-compaction",
+        "G-context-engineering"
+      ]
+    },
+    {
+      "id": "G-message-batches",
+      "term": "Message Batches API",
+      "definition": "An asynchronous API for large volumes of requests that don't need an immediate answer, at a discount (50% off).",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-batch-processing",
+        "SRC-DOC-pricing"
+      ],
+      "relatedTermIds": [
+        "G-rate-limit"
+      ]
+    },
+    {
+      "id": "G-mcp",
+      "term": "Model Context Protocol (MCP)",
+      "definition": "An open protocol for connecting AI applications to tools and data. An MCP server exposes tools (and can expose resources and prompts) that a client such as Claude Code can use.",
+      "domainIds": [
+        "D2",
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-T56-mcp"
+      ],
+      "developerNote": "Treat third-party MCP servers as code you run: review what they can reach.",
+      "relatedTermIds": [
+        "G-mcp-connector",
+        "G-connector",
+        "G-managed-mcp"
+      ]
+    },
+    {
+      "id": "G-model-routing",
+      "term": "Model routing",
+      "definition": "Sending each request to the cheapest model that handles it well, and escalating to a stronger model when needed.",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-T78-choosing-the-right-model",
+        "SRC-DOC-cost-and-intelligence"
+      ],
+      "developerNote": "Decide routing with evals, not guesses.",
+      "relatedTermIds": [
+        "G-effort"
+      ]
+    },
+    {
+      "id": "G-nist-ai-rmf",
+      "term": "NIST AI Risk Management Framework",
+      "definition": "A US framework for managing AI risk, organized into four functions: Govern, Map, Measure and Manage. NIST AI 600-1 is its generative-AI profile.",
+      "domainIds": [
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-STD-nist-ai-rmf",
+        "SRC-STD-nist-ai-600-1"
+      ],
+      "relatedTermIds": [
+        "G-red-teaming"
+      ]
+    },
+    {
+      "id": "G-orchestrator-worker",
+      "term": "Orchestrator-worker pattern",
+      "definition": "A lead agent breaks a task into parts, sends them to worker agents (often in parallel), and combines what they return.",
+      "domainIds": [
+        "D1"
+      ],
+      "sourceIds": [
+        "SRC-DOC-building-effective-agents",
+        "SRC-DOC-multi-agent-research",
+        "SRC-DOC-multi-agent-when-how"
+      ],
+      "developerNote": "Multi-agent systems typically use several times more tokens than a single agent; use them when the parts are independent.",
+      "relatedTermIds": [
+        "G-subagent"
+      ]
+    },
+    {
+      "id": "G-parallel-tool-use",
+      "term": "Parallel tool use",
+      "definition": "Claude asking for several independent tool calls in one response so your code can run them at the same time.",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-parallel-tool-use",
+        "SRC-T78-parallel-tool-calling-cut-the-latency"
+      ],
+      "developerNote": "Return all the results together in the next user message.",
+      "relatedTermIds": [
+        "G-tool-use",
+        "G-programmatic-tool-calling"
+      ]
+    },
+    {
+      "id": "G-pass-at-k",
+      "term": "pass@k and pass^k",
+      "definition": "pass@k is the chance that at least one of k attempts succeeds; pass^k is the chance that all k succeed. At 75% per attempt, all three of three pass only about 42% of the time.",
+      "domainIds": [
+        "D5"
+      ],
+      "sourceIds": [
+        "SRC-DOC-demystifying-evals"
+      ],
+      "developerNote": "Use pass^k when users need it to work every time.",
+      "relatedTermIds": [
+        "G-eval"
+      ]
+    },
+    {
+      "id": "G-permission-mode",
+      "term": "Permission mode (Claude Code)",
+      "definition": "The setting that decides when Claude Code asks before acting, from asking for each action to skipping prompts. Unattended runs should pre-approve specific tools and run in a sandbox.",
+      "domainIds": [
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-T56-permission-modes",
+        "SRC-DOC-cc-permission-modes"
+      ],
+      "developerNote": "Keep bypass modes for disposable, isolated environments.",
+      "relatedTermIds": [
+        "G-sandbox",
+        "G-hook"
+      ]
+    },
+    {
+      "id": "G-permission-policy",
+      "term": "Permission policy (Managed Agents)",
+      "definition": "A setting on a toolset that decides whether a tool call runs without asking or waits for approval. The agent toolset defaults to always_allow and MCP toolsets to always_ask; running sessions keep the configuration they started with.",
+      "domainIds": [
+        "D1",
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-DOC-ma-permission-policies",
+        "SRC-DOC-ma-events"
+      ],
+      "developerNote": "A session waiting for approval shows as idle with stop_reason.type requires_action.",
+      "relatedTermIds": [
+        "G-managed-agents",
+        "G-human-in-the-loop"
+      ]
+    },
+    {
+      "id": "G-plugin",
+      "term": "Plugin (Claude Code)",
+      "definition": "A package that bundles Claude Code customisations, such as skills, slash commands, subagents, hooks and MCP servers, so a team can install them together.",
+      "domainIds": [
+        "D1",
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-T12-plugins",
+        "SRC-T78-governing-customizations"
+      ],
+      "relatedTermIds": [
+        "G-agent-skill",
+        "G-managed-settings"
+      ]
+    },
+    {
+      "id": "G-programmatic-tool-calling",
+      "term": "Programmatic tool calling",
+      "definition": "Claude writes code that calls your tools inside a code-execution sandbox, so intermediate results are processed in code instead of filling the context.",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-programmatic-tool-calling",
+        "SRC-T78-cut-the-cost-of-tool-heavy-workflows"
+      ],
+      "relatedTermIds": [
+        "G-parallel-tool-use",
+        "G-tool-search"
+      ]
+    },
+    {
+      "id": "G-prompt-caching",
+      "term": "Prompt caching",
+      "definition": "Reusing the processed prefix of a prompt (tools, then system, then messages) across requests, marked with cache_control. A change early in the prefix invalidates everything after it.",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-prompt-caching"
+      ],
+      "developerNote": "Prompts below the model's minimum cacheable length (512 tokens on current models) are not cached, and no error is returned.",
+      "relatedTermIds": [
+        "G-cache-diagnostics",
+        "G-cache-read-tokens"
+      ]
+    },
+    {
+      "id": "G-prompt-injection",
+      "term": "Prompt injection",
+      "definition": "Text that tries to override the system's instructions. Indirect injection hides it in content the agent reads, such as web pages, files or tool results.",
+      "domainIds": [
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-DOC-mitigate-jailbreaks",
+        "SRC-STD-owasp-llm-2025"
+      ],
+      "developerNote": "Treat everything the agent reads as data; limit what tools can do.",
+      "relatedTermIds": [
+        "G-excessive-agency",
+        "G-least-privilege"
+      ]
+    },
+    {
+      "id": "G-rate-limit",
+      "term": "Rate limits",
+      "definition": "Caps on requests, input tokens and output tokens per minute (RPM, ITPM, OTPM), per organization and model class. Going over any one returns a 429 error.",
+      "domainIds": [
+        "D2",
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-rate-limits",
+        "SRC-DOC-api-errors"
+      ],
+      "developerNote": "Cache reads (cache_read_input_tokens) don't count toward the input-tokens-per-minute limit, so caching raises effective throughput.",
+      "relatedTermIds": [
+        "G-retry-backoff",
+        "G-workspace"
+      ]
+    },
+    {
+      "id": "G-red-teaming",
+      "term": "Red teaming",
+      "definition": "Deliberately attacking your own system, for example with prompt-injection attempts, to find weaknesses before others do.",
+      "domainIds": [
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-STD-nist-ai-600-1",
+        "SRC-DOC-mitigate-jailbreaks"
+      ],
+      "relatedTermIds": [
+        "G-prompt-injection",
+        "G-nist-ai-rmf"
+      ]
+    },
+    {
+      "id": "G-refusal",
+      "term": "Refusal",
+      "definition": "A response that ends with stop_reason refusal because a safety classifier declined the request; stop_details.category names the kind of refusal.",
+      "domainIds": [
+        "D2",
+        "D4"
+      ],
+      "sourceIds": [
+        "SRC-DOC-refusals-fallback",
+        "SRC-DOC-stop-reasons"
+      ],
+      "developerNote": "A reasoning_extraction refusal is fixed in your prompt or schema, not with a fallback model.",
+      "relatedTermIds": [
+        "G-server-side-fallback",
+        "G-stop-reason"
+      ]
+    },
+    {
+      "id": "G-rag",
+      "term": "Retrieval-augmented generation (RAG)",
+      "definition": "Retrieving relevant passages from your own data at request time and giving them to the model, so answers are based on that data rather than on training alone.",
+      "domainIds": [
+        "D2"
+      ],
+      "sourceIds": [
+        "SRC-DOC-rag-cookbook",
+        "SRC-DOC-contextual-retrieval"
+      ],
+      "developerNote": "Measure retrieval and answer quality separately.",
+      "relatedTermIds": [
+        "G-contextual-retrieval",
+        "G-citations",
+        "G-grounding"
+      ]
+    },
+    {
+      "id": "G-retry-backoff",
+      "term": "Retry with exponential backoff",
+      "definition": "Retrying a failed request after waits that grow each time (with random jitter), used for errors that may clear on their own such as 429 rate limits and 529 overloads.",
+      "domainIds": [
+        "D2"
+      ],
+      "sourceIds": [
+        "SRC-DOC-api-errors",
+        "SRC-DOC-rate-limits"
+      ],
+      "developerNote": "Don't retry 4xx errors that won't change, such as invalid requests.",
+      "relatedTermIds": [
+        "G-rate-limit"
+      ]
+    },
+    {
+      "id": "G-sandbox",
+      "term": "Sandbox",
+      "definition": "An isolated environment that limits which files and network hosts commands can reach, so a mistake or an attack can't spread.",
+      "domainIds": [
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-DOC-cc-sandboxing",
+        "SRC-DOC-secure-deployment"
+      ],
+      "relatedTermIds": [
+        "G-permission-mode",
+        "G-least-privilege"
+      ]
+    },
+    {
+      "id": "G-scheduled-task",
+      "term": "Scheduled task (cloud)",
+      "definition": "A saved prompt that runs Claude Code in the cloud on a schedule, an API call or a GitHub event. Schedules can't run more often than once an hour; each run clones the repository and pushes to a claude/ branch.",
+      "domainIds": [
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-DOC-scheduled-tasks",
+        "SRC-T78-put-recurring-work-on-a-schedule"
+      ],
+      "relatedTermIds": [
+        "G-headless-mode"
+      ]
+    },
+    {
+      "id": "G-server-side-fallback",
+      "term": "Server-side fallback",
+      "definition": "A beta API feature that retries a request on named fallback models when the requested model refuses it. Only a refusal triggers it; rate limits, overloads and server errors come back as they are.",
+      "domainIds": [
+        "D2"
+      ],
+      "sourceIds": [
+        "SRC-DOC-refusals-fallback"
+      ],
+      "developerNote": "You still need retries, backoff and routing for availability problems.",
+      "relatedTermIds": [
+        "G-refusal",
+        "G-retry-backoff"
+      ]
+    },
+    {
+      "id": "G-slo",
+      "term": "SLI, SLO and error budget",
+      "definition": "An SLI is a measured indicator (for example, the share of usable responses), an SLO is the target for it over a period, and the error budget is how much failure that target allows.",
+      "domainIds": [
+        "D3"
+      ],
+      "sourceIds": [
+        "SRC-EG-p06",
+        "SRC-DOC-stop-reasons"
+      ],
+      "developerNote": "For LLM features, count unusable answers (refusals, truncations) as failures, not just HTTP errors.",
+      "relatedTermIds": [
+        "G-control-band"
+      ]
+    },
+    {
+      "id": "G-stop-reason",
+      "term": "stop_reason",
+      "definition": "The field that says why a response ended, for example end_turn, max_tokens, tool_use, pause_turn or refusal.",
+      "domainIds": [
+        "D2",
+        "D4"
+      ],
+      "sourceIds": [
+        "SRC-DOC-stop-reasons"
+      ],
+      "developerNote": "An HTTP 200 can still be an unusable answer; check stop_reason on every response.",
+      "relatedTermIds": [
+        "G-refusal",
+        "G-agent-loop"
+      ]
+    },
+    {
+      "id": "G-streaming",
+      "term": "Streaming",
+      "definition": "Receiving a response as server-sent events while it's being generated, including partial tool inputs.",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-streaming",
+        "SRC-T78-streaming-tool-calls-no-more-frozen-spinners"
+      ],
+      "relatedTermIds": [
+        "G-ttft"
+      ]
+    },
+    {
+      "id": "G-strict-tool-use",
+      "term": "Strict tool use",
+      "definition": "Setting strict: true on a tool definition so Claude's tool inputs follow its JSON schema exactly. Adding input_examples also helps with wrong or invented parameters.",
+      "domainIds": [
+        "D2",
+        "D4"
+      ],
+      "sourceIds": [
+        "SRC-DOC-troubleshooting-tool-use"
+      ],
+      "developerNote": "Fix the tool definition before adding more prompt text.",
+      "relatedTermIds": [
+        "G-tool-use"
+      ]
+    },
+    {
+      "id": "G-subagent",
+      "term": "Subagent",
+      "definition": "A separate agent with its own context window, system prompt and tools. The parent sends it a task description, and only its summary comes back; its intermediate tool calls stay in its own transcript.",
+      "domainIds": [
+        "D1"
+      ],
+      "sourceIds": [
+        "SRC-T12-what-are-subagents",
+        "SRC-DOC-sub-agents",
+        "SRC-DOC-multi-agent-when-how"
+      ],
+      "developerNote": "Split work by context, not by job title: use a subagent where its context can be truly isolated.",
+      "relatedTermIds": [
+        "G-orchestrator-worker",
+        "G-context-window"
+      ],
+      "confusedWith": [
+        {
+          "termId": "G-agent-team",
+          "distinction": "Subagents report back to one parent; agent teams are separate sessions that coordinate with each other."
+        }
+      ]
+    },
+    {
+      "id": "G-extended-thinking",
+      "term": "Thinking (adaptive thinking)",
+      "definition": "Reasoning the model does in thinking blocks before its answer. With adaptive thinking, the model decides how much to think, guided by effort.",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-T78-what-is-thinking",
+        "SRC-DOC-effort"
+      ],
+      "developerNote": "Read response blocks by type; a thinking block can come first.",
+      "relatedTermIds": [
+        "G-effort"
+      ]
+    },
+    {
+      "id": "G-ttft",
+      "term": "Time to first token (TTFT)",
+      "definition": "How long a user waits before the first part of a response arrives. Streaming lowers the perceived wait even when total time is the same.",
+      "domainIds": [
+        "D6"
+      ],
+      "sourceIds": [
+        "SRC-DOC-reduce-latency",
+        "SRC-DOC-streaming"
+      ],
+      "relatedTermIds": [
+        "G-streaming"
+      ]
+    },
+    {
+      "id": "G-tool-search",
+      "term": "Tool search tool",
+      "definition": "Lets Claude find tools on demand: tools marked defer_loading aren't loaded into context until a search returns them.",
+      "domainIds": [
+        "D6",
+        "D1"
+      ],
+      "sourceIds": [
+        "SRC-DOC-tool-search"
+      ],
+      "developerNote": "Useful when you have many tools and each request needs few.",
+      "relatedTermIds": [
+        "G-programmatic-tool-calling",
+        "G-context-window"
+      ]
+    },
+    {
+      "id": "G-tool-use",
+      "term": "Tool use",
+      "definition": "Claude asks to call a tool you defined by returning a tool_use block with arguments that match the tool's input schema; your code (or Anthropic's servers, for server tools) runs it and sends back a tool_result.",
+      "domainIds": [
+        "D1",
+        "D2"
+      ],
+      "sourceIds": [
+        "SRC-T12-what-is-tool-use",
+        "SRC-T34-creating-tools-that-claude-picks"
+      ],
+      "developerNote": "Clear names, descriptions and input schemas decide whether Claude picks the right tool.",
+      "relatedTermIds": [
+        "G-agent-loop",
+        "G-strict-tool-use",
+        "G-parallel-tool-use"
+      ]
+    },
+    {
+      "id": "G-trace-span",
+      "term": "Trace and span",
+      "definition": "In OpenTelemetry, a trace is the record of one request end to end, made of spans, each timing one step such as a model call or a tool call.",
+      "domainIds": [
+        "D3"
+      ],
+      "sourceIds": [
+        "SRC-DOC-otel-overview",
+        "SRC-DOC-otel-agent-sdk"
+      ],
+      "developerNote": "Per-step spans show where an agent's time goes.",
+      "relatedTermIds": [
+        "G-traceparent"
+      ]
+    },
+    {
+      "id": "G-traceparent",
+      "term": "traceparent header",
+      "definition": "The W3C trace-context header that carries a trace ID and a sampled flag between services. The Claude API reads it to nest its spans under your trace, and emits no spans when the flag is off.",
+      "domainIds": [
+        "D3"
+      ],
+      "sourceIds": [
+        "SRC-DOC-otel-api"
+      ],
+      "relatedTermIds": [
+        "G-trace-span"
+      ]
+    },
+    {
+      "id": "G-feedback-loop",
+      "term": "Verification feedback loop",
+      "definition": "Giving Claude a way to check its own work, such as tests, a linter, a type checker or a screenshot, so it can find and fix mistakes before you review.",
+      "domainIds": [
+        "D8"
+      ],
+      "sourceIds": [
+        "SRC-T78-give-claude-a-feedback-loop"
+      ],
+      "relatedTermIds": [
+        "G-ci-eval-gate"
+      ]
+    },
+    {
+      "id": "G-web-search-tool",
+      "term": "Web search tool",
+      "definition": "A server tool that lets Claude search the web during a request and cite the results. You can limit it to, or block, specific domains.",
+      "domainIds": [
+        "D2"
+      ],
+      "sourceIds": [
+        "SRC-DOC-web-search-tool",
+        "SRC-T12-web-search-answers-from-the-sites-you-trust"
+      ],
+      "relatedTermIds": [
+        "G-citations"
+      ]
+    },
+    {
+      "id": "G-wif",
+      "term": "Workload identity federation",
+      "definition": "Authenticating workloads to the Claude API with short-lived OIDC tokens from your own identity provider instead of long-lived API keys.",
+      "domainIds": [
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-DOC-wif",
+        "SRC-DOC-authentication"
+      ],
+      "relatedTermIds": [
+        "G-least-privilege"
+      ]
+    },
+    {
+      "id": "G-workspace",
+      "term": "Workspace",
+      "definition": "A grouping of API keys inside an organization, with its own limits, used to separate teams, projects or environments.",
+      "domainIds": [
+        "D6",
+        "D7"
+      ],
+      "sourceIds": [
+        "SRC-DOC-workspaces",
+        "SRC-DOC-rate-limits"
+      ],
+      "relatedTermIds": [
+        "G-rate-limit"
+      ]
+    },
+    {
+      "id": "G-zdr",
+      "term": "Zero Data Retention (ZDR)",
+      "definition": "An arrangement under which Anthropic doesn't retain request content after the response is returned. Not every feature is eligible: for example, Managed Agents and managed Code Review aren't.",
+      "domainIds": [
+        "D7",
+        "D3"
+      ],
+      "sourceIds": [
+        "SRC-DOC-otel-overview",
+        "SRC-DOC-code-review"
+      ],
+      "developerNote": "Check eligibility for each feature before you depend on it.",
+      "relatedTermIds": [
+        "G-managed-agents",
+        "G-code-review"
+      ]
+    }
+  ]
+}

@@ -100,3 +100,18 @@ export interface Question {
   /** Date a time-sensitive fact was last re-checked against current docs. */
   factsVerifiedOn?: string
 }
+
+/** Light index entries, generated at build time (see vite.config.ts). */
+export type ChapterMeta = Pick<Chapter, 'id' | 'domainId' | 'order' | 'title'>
+export type QuestionMeta = Pick<Question, 'id' | 'domainId' | 'chapterId' | 'difficulty' | 'type' | 'mockEligible'>
+
+export interface GlossaryTerm {
+  id: string
+  term: string
+  definition: string
+  developerNote?: string
+  domainIds: DomainId[]
+  relatedTermIds?: string[]
+  confusedWith?: { termId: string; distinction: string }[]
+  sourceIds: string[]
+}

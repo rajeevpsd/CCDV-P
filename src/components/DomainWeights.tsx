@@ -1,4 +1,4 @@
-import { domains } from '../data/content.ts'
+import { domains } from '../data/meta.ts'
 
 /** Horizontal bars of official domain weights (Exam Guide §5 blueprint table). */
 export default function DomainWeights() {
