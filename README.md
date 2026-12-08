@@ -26,8 +26,10 @@ Requires Node 22+ and Python 3.10+.
 npm install
 npm run dev               # http://localhost:5173/CCDV-P/
 npm run typecheck
-npm test                  # content integrity, rendering, grading, mock assembly and readiness tests
-npm run build             # production build in dist/
+npm test                  # unit tests: content integrity, security scan, IndexedDB persistence, grading, mock scoring, coach, plans
+npm run build             # production build in dist/ (adds a Content Security Policy)
+npx playwright install chromium
+npm run e2e               # end-to-end tests against the production build (vite preview on port 4173)
 pip install jsonschema referencing
 npm run validate:content  # full content validation
 ```
@@ -68,5 +70,6 @@ All of these are deterministic and run in the browser. Nothing is sent anywhere.
 | 5 App foundation | Done, deployed |
 | 6 Core features (Home, Learn reader, Practice, Mock exam, Glossary) | Done, deployed |
 | 7 Podcast mode, Study Coach, adaptive practice, Focus, Progress, tutor handoff | Done, deployed |
-| 7b Study plans and Developer Decision Lab | This release |
-| 8 Testing and deployment hardening | Planned |
+| 7b Study plans and Developer Decision Lab | Done, deployed |
+| 8 Testing and deployment | This release. See `content/review/phase8-quality-report.md` |
+| 9 Optional live Claude API tutor | Not started. Needs explicit approval (paid API, secure backend) |
