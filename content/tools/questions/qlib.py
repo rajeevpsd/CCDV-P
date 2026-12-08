@@ -19,7 +19,8 @@ def Q(qid, ch, diff, scenario, stem, options, explanation, decision, lesson, src
             "scenario": scenario.strip(), "stem": stem.strip(), "_opts": options,
             "explanation": explanation.strip(), "developerDecision": decision.strip(),
             "examLesson": lesson.strip(), "sourceIds": list(src), "status": "draft",
-            "mockEligible": False, "dependsOnTimeSensitiveFact": bool(ts)}
+            "mockEligible": False, "dependsOnTimeSensitiveFact": bool(ts),
+            **({"factsVerifiedOn": ts} if isinstance(ts, str) else {})}
 
 def place(questions, seed):
     rnd = random.Random(seed)
@@ -62,12 +63,14 @@ def stats(qs):
             "timeSensitive": sum(q["dependsOnTimeSensitiveFact"] for q in qs)}
 
 def approve(path, domain):
-    """Mark a domain's questions validated; mock-eligible unless they hinge on time-sensitive facts."""
+    """Mark a domain's questions validated. Mock-eligible unless they hinge on a time-sensitive
+    fact that has not been re-verified (ts=True). Pass ts="YYYY-MM-DD" in Q() once the fact has
+    been re-checked against current docs; that date is stored as factsVerifiedOn."""
     data = json.load(open(path))
     for q in data["questions"]:
         if q["domainId"] == domain:
             q["status"] = "validated"
-            q["mockEligible"] = not q.get("dependsOnTimeSensitiveFact", False)
+            q["mockEligible"] = (not q.get("dependsOnTimeSensitiveFact", False)) or bool(q.get("factsVerifiedOn"))
     json.dump(data, open(path, "w"), indent=2, ensure_ascii=False)
 
 def length_bias(qs):

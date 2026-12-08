@@ -19,7 +19,7 @@ QS.append(Q("Q-D3-0001","D3-C01","intermediate",
  ("Raw API bodies, which include per-tool timing in the response payload.", False,
   "Response bodies hold content, not per-tool timing; span structure is what shows latency by step.")],
 """Agent latency needs per-step spans. Claude Code and Agent SDK telemetry emit interaction, llm_request, tool and hook spans; API tracing adds detail for server and custom tools.""",
-"""Instrumenting an agent so latency can be attributed to a step.""","""Can't tell which tool is slow → tool spans.""",[OAG, OAPI, EG6], ts=True))
+"""Instrumenting an agent so latency can be attributed to a step.""","""Can't tell which tool is slow → tool spans.""",[OAG, OAPI, EG6], ts="2026-12-08"))
 
 QS.append(Q("Q-D3-0002","D3-C01","intermediate",
 """A company enabled API tracing to its observability backend. The API spans arrive, but they show up as separate traces instead of nested under the application's own request spans.""",
@@ -33,7 +33,7 @@ QS.append(Q("Q-D3-0002","D3-C01","intermediate",
  ("Switch from API tracing to SDK tracing, which nests automatically in every case.", False,
   "SDK tracing is client-side and complements API tracing; linking still depends on context propagation.")],
 """Trace context travels in the W3C `traceparent` header. Without it, the API cannot attach its spans to your application's trace.""",
-"""Building one end-to-end trace across your app and the API.""","""Separate traces → propagate `traceparent`.""",[OAPI, OOV], ts=True))
+"""Building one end-to-end trace across your app and the API.""","""Separate traces → propagate `traceparent`.""",[OAPI, OOV], ts="2026-12-08"))
 
 QS.append(Q("Q-D3-0003","D3-C01","advanced",
 """A team traces requests end to end. A sampled subset of requests shows API spans, but many requests that clearly reached the API have none, even though the API tracing destination is healthy.""",
@@ -47,7 +47,7 @@ QS.append(Q("Q-D3-0003","D3-C01","advanced",
  ("Spans are delivered exactly once and in batches, so the rest are still queued.", False,
   "Delivery is at-least-once and best effort; it does not hold spans back like this.")],
 """Your application's sampling decision flows to the API through `traceparent`. Requests marked not-sampled produce no API spans.""",
-"""Interpreting gaps in traces.""","""Some requests have no API spans → sampled flag off.""",[OAPI], ts=True))
+"""Interpreting gaps in traces.""","""Some requests have no API spans → sampled flag off.""",[OAPI], ts="2026-12-08"))
 
 QS.append(Q("Q-D3-0004","D3-C01","foundation",
 """A finance team wants to reconcile monthly Claude spend per department. An engineer proposes summing token counts from the trace spans in the observability backend.""",
@@ -133,7 +133,7 @@ QS.append(Q("Q-D3-0009","D3-C03","intermediate",
  ("Content capture must also be enabled in the application's system prompt.", False,
   "Capture is configured on the destination, not in prompts.")],
 """Content export is restricted for HIPAA, FERPA and K-12 organizations: destinations send metadata only.""",
-"""Knowing how compliance settings constrain telemetry.""","""HIPAA org + Full content → still metadata only.""",[OOV, OAPI], ts=True))
+"""Knowing how compliance settings constrain telemetry.""","""HIPAA org + Full content → still metadata only.""",[OOV, OAPI], ts="2026-12-08"))
 
 QS.append(Q("Q-D3-0010","D3-C03","advanced",
 """An organization with Zero Data Retention (ZDR) wants full prompt and response content in its own observability backend, for Messages API traffic and for Managed Agents sessions.""",
@@ -147,7 +147,7 @@ QS.append(Q("Q-D3-0010","D3-C03","advanced",
  ("Only Managed Agents supports content export, because its sessions are stored server-side.", False,
   "This reverses the documented position.")],
 """ZDR and telemetry: Messages API content can be exported to your backend; Managed Agents is not ZDR-eligible. Exported content then follows your backend's retention.""",
-"""Matching telemetry design to data-retention commitments.""","""ZDR: full content OK for Messages API; not Managed Agents.""",[OOV, OAPI], ts=True))
+"""Matching telemetry design to data-retention commitments.""","""ZDR: full content OK for Messages API; not Managed Agents.""",[OOV, OAPI], ts="2026-12-08"))
 
 QS.append(Q("Q-D3-0011","D3-C03","intermediate",
 """A security team wants a per-user record of which tools Claude Code ran and whether each was approved, streamed into their SIEM.""",
@@ -161,7 +161,7 @@ QS.append(Q("Q-D3-0011","D3-C03","intermediate",
  ("Full raw API bodies for every request, searched later for tool names.", False,
   "This captures far more sensitive content than needed and is harder to query than structured events.")],
 """Structured events answer audit questions with the least content. Capture only what the question needs.""",
-"""Choosing the least-content telemetry that answers an audit question.""","""Per-user record of tool calls → `tool_decision`/`tool_result` events.""",[OCC], ts=True))
+"""Choosing the least-content telemetry that answers an audit question.""","""Per-user record of tool calls → `tool_decision`/`tool_result` events.""",[OCC], ts="2026-12-08"))
 
 QS.append(Q("Q-D3-0012","D3-C03","foundation",
 """A team uses metadata-only trace export and assumes nothing sensitive leaves their system. Their conversation IDs are built from the customer's email address.""",

@@ -122,7 +122,7 @@ QS.append(Q("Q-D7-0008","D7-C03","foundation",
  ("Manual mode, with an engineer on call to approve prompts as they appear overnight.", False,
   "This defeats the purpose of an unattended run.")],
 """For unattended runs, use Don't ask with pre-approved tools plus sandboxing. Keep Bypass for disposable environments.""",
-"""Choosing a permission mode for unattended work.""","""Unattended CI run → Don't ask, not Bypass.""",[T_PERM], ts=True))
+"""Choosing a permission mode for unattended work.""","""Unattended CI run → Don't ask, not Bypass.""",[T_PERM], ts="2026-12-08"))
 
 QS.append(Q("Q-D7-0009","D7-C03","advanced",
 """A multi-tenant platform runs agents that process customer-uploaded files. The current design mounts the developer's home directory into the agent container so the agent can use the cloud CLI credentials stored there.""",
@@ -181,7 +181,7 @@ QS.append(Q("Q-D7-0012","D7-C04","intermediate",
  ("System Prompt Leakage (LLM07): users may extract the agent's instructions.", False,
   "This concerns instructions leaking, not the scope of access.")],
 """OWASP LLM06:2025 Excessive Agency: grant only the functionality, permissions and autonomy a task needs.""",
-"""Mapping design choices to standard risk categories.""","""Broad permissions "just in case" → Excessive Agency.""",[OW25], ts=True))
+"""Mapping design choices to standard risk categories.""","""Broad permissions "just in case" → Excessive Agency.""",[OW25], ts="2026-12-08"))
 
 # ---------------- C05 red team and secure MCP
 QS.append(Q("Q-D7-0013","D7-C05","foundation",
@@ -210,7 +210,7 @@ QS.append(Q("Q-D7-0014","D7-C05","advanced",
  ("Delete `.mcp.json` from every repository before each CI run as a cleanup step.", False,
   "Fragile and easy to miss; central policy is more reliable.")],
 """Headless runs don't prompt for project MCP servers. Use managed MCP allowlists or bare mode to control what can connect.""",
-"""Securing MCP in unattended runs.""","""Headless run picks up a repo's `.mcp.json` → control via managed settings.""",[SEC], ts=True))
+"""Securing MCP in unattended runs.""","""Headless run picks up a repo's `.mcp.json` → control via managed settings.""",[SEC], ts="2026-12-08"))
 
 QS.append(Q("Q-D7-0015","D7-C05","intermediate",
 """A team red-teamed its document agent once before launch, injecting malicious instructions into test documents. Since then it has added web browsing and email tools.""",
@@ -239,7 +239,7 @@ QS.append(Q("Q-D7-0016","D7-C06","intermediate",
  ("The API key embedded in the repository's configuration so every run can find it.", False,
   "Committing keys exposes them to anyone with repository access.")],
 """Where an identity provider exists, workload identity federation issues short-lived, scoped tokens instead of static keys. WIF is one control, not a complete security solution.""",
-"""Choosing credentials for automated workloads.""","""API key as CI secret, rotated yearly → WIF.""",[WIF, AUTH], ts=True))
+"""Choosing credentials for automated workloads.""","""API key as CI secret, rotated yearly → WIF.""",[WIF, AUTH], ts="2026-12-08"))
 
 QS.append(Q("Q-D7-0017","D7-C06","advanced",
 """An auditor asks a team whether a production change was made by an engineer or by a coding agent. Today all agents run with the engineers' personal tokens, so the logs cannot tell the difference.""",

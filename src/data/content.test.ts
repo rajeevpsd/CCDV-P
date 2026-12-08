@@ -30,10 +30,10 @@ describe('bundled content', () => {
     }
   })
 
-  it('keeps time-sensitive and unvalidated questions out of scored mocks', () => {
+  it('only scores validated questions, and time-sensitive ones only after re-verification', () => {
     for (const q of questions.filter((x) => x.mockEligible)) {
       expect(q.status).toBe('validated')
-      expect(q.dependsOnTimeSensitiveFact ?? false).toBe(false)
+      if (q.dependsOnTimeSensitiveFact) expect(q.factsVerifiedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     }
   })
 })

@@ -168,7 +168,7 @@ QS.append(Q("Q-D1-0009", "D1-C03", "foundation",
 """Idle is not the same as done. In Managed Agents, `session.status_idle` with `stop_reason.type: requires_action` means the session is waiting for your approval or input, and MCP toolsets ask by default.""",
 """Reading session state correctly before treating a pause as a failure.""",
 """MCP toolsets default to `always_ask`; idle + `requires_action` = waiting for you.""",
-[MAPERM, MAEV], ts=True))
+[MAPERM, MAEV], ts="2026-12-08"))
 
 QS.append(Q("Q-D1-0010", "D1-C03", "intermediate",
 """A wealth-management firm is building an agent that drafts client emails. Compliance requires that no email reaches a client without a named adviser approving it. All other agent tools, such as reading the CRM, should run without interruption.""",
@@ -200,7 +200,7 @@ QS.append(Q("Q-D1-0011", "D1-C03", "advanced",
 """Managed Agents sessions snapshot their toolset configuration at start. After tightening a policy during an incident, running sessions must be stopped and restarted for the change to apply.""",
 """Rolling out a safety change to agents that are already running.""",
 """Running sessions keep their starting configuration; policy changes affect new sessions.""",
-[MAPERM], ts=True))
+[MAPERM], ts="2026-12-08"))
 
 # ---------------------------------------------------------------- D1-C04 durable execution
 QS.append(Q("Q-D1-0012", "D1-C04", "intermediate",
@@ -416,7 +416,7 @@ QS.append(Q("Q-D1-0024", "D1-C07", "advanced",
 """The request prefix order is tools, then system, then messages, and a change early in the prefix invalidates everything after it. Mid-conversation system messages add instructions without touching the cached prefix (not available on every model; check the model before relying on it).""",
 """Making instruction changes without breaking prompt caching.""",
 """Change early in the prefix = invalidate the rest. Use mid-conversation system messages for new instructions.""",
-[MIDSYS, PCACHE], ts=True))
+[MIDSYS, PCACHE], ts="2026-12-08"))
 
 QS.append(Q("Q-D1-0025", "D1-C07", "intermediate",
 """A supply-chain agent checks stock levels for 41 SKUs one at a time with a `get_stock` tool. The lookups are independent, but each result is returned to Claude and then re-sent on every following turn, so input tokens grow with each call.""",

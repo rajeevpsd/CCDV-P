@@ -50,7 +50,7 @@ QS.append(Q("Q-D8-0003","D8-C01","intermediate",
  ("List the changed files in `.worktreeinclude` so they are copied into the worktree.", False,
   "`.worktreeinclude` copies git-ignored files such as `.env.local`, not branch changes.")],
 """Subagent worktrees branch from the default branch unless `worktree.baseRef` is `"head"`.""",
-"""Configuring worktree isolation for subagents.""","""Subagent worktree branches from the default branch by default.""",[WT], ts=True))
+"""Configuring worktree isolation for subagents.""","""Subagent worktree branches from the default branch by default.""",[WT], ts="2026-12-08"))
 
 # ---------------- C02 feedback loops
 QS.append(Q("Q-D8-0004","D8-C02","foundation",
@@ -108,7 +108,7 @@ QS.append(Q("Q-D8-0007","D8-C03","advanced",
  ("The edit applies only if the PR also changes CLAUDE.md in the same commit.", False,
   "Neither file is read from the PR's own changes for its review.")],
 """Managed Code Review reads REVIEW.md from the base or default branch, never from the PR under review.""",
-"""Understanding review-configuration trust boundaries.""","""A PR can't change its own review rules.""",[CR], ts=True))
+"""Understanding review-configuration trust boundaries.""","""A PR can't change its own review rules.""",[CR], ts="2026-12-08"))
 
 QS.append(Q("Q-D8-0008","D8-C03","intermediate",
 """A healthcare organization with HIPAA requirements and Zero Data Retention wants automated AI review on its PRs.""",
@@ -122,7 +122,7 @@ QS.append(Q("Q-D8-0008","D8-C03","intermediate",
  ("No AI review at all, since no Anthropic option works with HIPAA requirements.", False,
   "The GitHub Action is an option they can run under their own controls.")],
 """Managed Code Review isn't available with ZDR, HIPAA or CMEK; the GitHub Action is the alternative.""",
-"""Choosing a review option under compliance constraints.""","""HIPAA/ZDR → not managed Code Review; use the action.""",[CR, T_GHA], ts=True))
+"""Choosing a review option under compliance constraints.""","""HIPAA/ZDR → not managed Code Review; use the action.""",[CR, T_GHA], ts="2026-12-08"))
 
 # ---------------- C04 unattended
 QS.append(Q("Q-D8-0009","D8-C04","intermediate",
@@ -137,7 +137,7 @@ QS.append(Q("Q-D8-0009","D8-C04","intermediate",
  ("Raise `--max-turns` so the agent keeps going until the tests eventually pass.", False,
   "More turns do not guarantee success and still give no signal when it fails.")],
 """Unattended runs need a checkable result and an escalation path. `--json-schema` puts the result in `structured_output`; it is absent if no valid output was produced.""",
-"""Designing notification and escalation for scheduled agents.""","""Check `structured_output` and escalate when the run can't finish.""",[HL, T_SCH], ts=True))
+"""Designing notification and escalation for scheduled agents.""","""Check `structured_output` and escalate when the run can't finish.""",[HL, T_SCH], ts="2026-12-08"))
 
 QS.append(Q("Q-D8-0010","D8-C04","advanced",
 """A team scheduled a cloud task every 15 minutes to fix lint issues on the developer's current feature branch. It never runs that often, and its commits appear on a branch named `claude/...` based on main.""",
@@ -153,7 +153,7 @@ QS.append(Q("Q-D8-0010","D8-C04","advanced",
  ("The task must be triggered by HTTP POST to use a branch other than main.", False,
   "The trigger type does not change the fresh-clone-of-default-branch behaviour.")],
 """Cloud scheduled tasks bundle prompt, repository, connectors and trigger (cron at most hourly, HTTP POST, GitHub event); each run starts from a fresh clone of the default branch and pushes to a `claude/` branch.""",
-"""Matching scheduled-run behaviour to expectations.""","""Scheduled task: fresh clone of default branch; pushes to `claude/`; cron ≥ hourly.""",[T_SCH, SCHED], multi=2, ts=True))
+"""Matching scheduled-run behaviour to expectations.""","""Scheduled task: fresh clone of default branch; pushes to `claude/`; cron ≥ hourly.""",[T_SCH, SCHED], multi=2, ts="2026-12-08"))
 
 # ---------------- C05 event-driven
 QS.append(Q("Q-D8-0011","D8-C05","intermediate",
@@ -199,7 +199,7 @@ QS.append(Q("Q-D8-0013","D8-C06","intermediate",
  ("Server names are case-insensitive wildcards, so `github` also matches other servers.", False,
   "`serverName` is an exact match with no wildcards; the issue is that users control the label.")],
 """Managed MCP allowlists: entries match by `serverUrl`, `serverCommand` or `serverName`; only URL and command entries enforce which servers run. Pair with `allowManagedMcpServersOnly`.""",
-"""Writing enforceable MCP policy.""","""Allowlisting by `serverName` is not a security control.""",[MMCP, MSET], ts=True))
+"""Writing enforceable MCP policy.""","""Allowlisting by `serverName` is not a security control.""",[MMCP, MSET], ts="2026-12-08"))
 
 QS.append(Q("Q-D8-0014","D8-C06","advanced",
 """A company deployed `managed-settings.json` to every laptop via MDM. The policy works locally, but developers' cloud sessions ignore it.""",
@@ -213,7 +213,7 @@ QS.append(Q("Q-D8-0014","D8-C06","advanced",
  ("Put the policy in an environment variable that cloud sessions inherit from laptops.", False,
   "Cloud sessions do not inherit laptop environment variables.")],
 """Managed settings precedence: managed > CLI > local > project > user. Only server-managed settings reach cloud sessions; check `/status` for the active source.""",
-"""Delivering policy to every surface.""","""Policy works on laptops but not in cloud sessions → server-managed settings.""",[SET, MSET], ts=True))
+"""Delivering policy to every surface.""","""Policy works on laptops but not in cloud sessions → server-managed settings.""",[SET, MSET], ts="2026-12-08"))
 
 QS.append(Q("Q-D8-0015","D8-C06","intermediate",
 """A company wants every Claude Code request routed through its LLM gateway for per-team cost attribution and audit, with no way for developers to point Claude Code at Anthropic directly.""",
@@ -227,4 +227,4 @@ QS.append(Q("Q-D8-0015","D8-C06","intermediate",
  ("Rely on Anthropic to audit the third-party gateway's routing for compliance.", False,
   "Anthropic does not endorse or audit third-party gateways.")],
 """Gateway rollout: deploy, issue per-developer credentials, distribute via managed settings, verify. `allowedProviders` with the gateway URL makes it the only destination.""",
-"""Enforcing gateway routing across a fleet.""","""Gateway as the only destination → `allowedProviders: ["customEndpoint"]` + `ANTHROPIC_BASE_URL`.""",[GW, MSET], ts=True))
+"""Enforcing gateway routing across a fleet.""","""Gateway as the only destination → `allowedProviders: ["customEndpoint"]` + `ANTHROPIC_BASE_URL`.""",[GW, MSET], ts="2026-12-08"))

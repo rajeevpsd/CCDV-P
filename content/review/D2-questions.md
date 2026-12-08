@@ -218,7 +218,7 @@ A team enabled server-side fallback (`fallbacks` with two named models) on their
 
 ### Q-D2-0008 (advanced, Choose 2 · time-sensitive)
 
-To survive regional outages, a team added a fallback path that sends the same requests to Claude on Google Cloud (Anthropic managed). After a failover, requests that use the MCP connector to reach an internal server broke, and the service's API keys were rejected.
+To survive regional outages, a team added a fallback path that sends the same requests to Claude on Google Cloud (Anthropic managed). After a failover, requests that reach an internal MCP server through an MCP tunnel broke, and the service's API keys were rejected.
 
 **Which TWO lessons apply?**
 

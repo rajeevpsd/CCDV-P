@@ -97,4 +97,6 @@ export interface Question {
   status: 'draft' | 'validated' | 'retired'
   mockEligible: boolean
   dependsOnTimeSensitiveFact?: boolean
+  /** Date a time-sensitive fact was last re-checked against current docs. */
+  factsVerifiedOn?: string
 }
