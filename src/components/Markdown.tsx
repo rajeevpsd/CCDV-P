@@ -272,6 +272,7 @@ export function toSpeech(md: string): string {
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/[*`_]/g, '')
     .replace(/\s+([.,;:])/g, '$1')
+    .replace(/([.!?:;,])[.,;:]+/g, '$1')
     .replace(/[ \t]+/g, ' ')
     .replace(/ +\n/g, '\n')
     .trim()

@@ -6,25 +6,35 @@ import type { DomainId, Question } from '../types/content'
 import { useProgress } from '../lib/progress.tsx'
 import { filterQuestions, sourceLabels, type Difficulty, type PracticeFilter, type PracticeSource } from '../lib/practice.ts'
 import { isAnswerCorrect } from '../lib/grading.ts'
-import { shuffle } from '../lib/random.ts'
+import { rng, shuffle } from '../lib/random.ts'
+import { diagnosticSet, dueForReview, smartMixSet, spacedReviewSet, weakAreasSet } from '../lib/adaptive.ts'
+import type { AnswerMode } from '../lib/db.ts'
+import { MIN_EVIDENCE } from '../lib/stats.ts'
 import { pct } from '../lib/stats.ts'
 import QuestionView, { Explanation, QuestionMetaRow } from '../components/QuestionView.tsx'
 import { Button, Card, EmptyState, PageHeader, Pill, ProgressBar } from '../components/ui.tsx'
 import Icon from '../components/Icon.tsx'
+import TutorButton from '../components/TutorButton.tsx'
+import { questionPrompt, questionRequests } from '../lib/tutor.ts'
 
 type Result = { id: string; correct: boolean; selected: string[] }
 
+type SessionSpec = { items: { question: Question; reason?: string }[]; mode: AnswerMode; title: string; intro?: string }
+
+const weights = Object.fromEntries(domains.map((d) => [d.id, d.weightPercent]))
+
 export default function Practice() {
   const [params] = useSearchParams()
-  const [session, setSession] = useState<Question[] | null>(null)
+  const [session, setSession] = useState<SessionSpec | null>(null)
   const [results, setResults] = useState<Result[] | null>(null)
 
   const initial: PracticeFilter = {
-    source: 'all',
+    source: params.get('set') === 'incorrect' ? 'incorrect' : 'all',
     domains: params.get('domain') && domains.some((d) => d.id === params.get('domain')) ? [params.get('domain') as DomainId] : [],
     chapterId: params.get('chapter') && getChapterMeta(params.get('chapter')!) ? params.get('chapter') : null,
     difficulties: [],
   }
+  const preset = params.get('set')
 
   if (results && session)
     return (
@@ -32,7 +42,7 @@ export default function Practice() {
         results={results}
         onRetry={(ids) => {
           setResults(null)
-          setSession(ids.map((id) => getQuestion(id)!).filter(Boolean))
+          setSession({ items: ids.map((id) => ({ question: getQuestion(id)!, reason: 'Retry: missed in your last session' })).filter((p) => p.question), mode: 'practice', title: 'Retry missed questions' })
         }}
         onNew={() => {
           setResults(null)
@@ -40,8 +50,8 @@ export default function Practice() {
         }}
       />
     )
-  if (session) return <Session key={session.map((q) => q.id).join()} items={session} onFinish={setResults} onQuit={(r) => (r.length ? setResults(r) : setSession(null))} />
-  return <Setup initial={initial} onStart={setSession} />
+  if (session) return <Session key={session.items.map((p) => p.question.id).join()} spec={session} onFinish={setResults} onQuit={(r) => (r.length ? setResults(r) : setSession(null))} />
+  return <Setup initial={initial} preset={preset} onStart={setSession} />
 }
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
@@ -59,7 +69,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
-function Setup({ initial, onStart }: { initial: PracticeFilter; onStart: (qs: Question[]) => void }) {
+function Setup({ initial, preset, onStart }: { initial: PracticeFilter; preset: string | null; onStart: (s: SessionSpec) => void }) {
   const { answers, bookmarks, ready } = useProgress()
   const [f, setF] = useState<PracticeFilter>(initial)
   const [count, setCount] = useState<number | 'all'>(10)
@@ -67,12 +77,15 @@ function Setup({ initial, onStart }: { initial: PracticeFilter; onStart: (qs: Qu
   const chapterOptions = chapters.filter((c) => !f.domains.length || f.domains.includes(c.domainId))
   const start = () => {
     const picked = shuffle(matches)
-    onStart(count === 'all' ? picked : picked.slice(0, count))
+    const items = (count === 'all' ? picked : picked.slice(0, count)).map((q) => ({ question: q }))
+    onStart({ items, mode: 'practice', title: sourceLabels[f.source].label })
   }
 
   return (
     <>
       <PageHeader title="Practice" intro="Original scenario questions with an explanation for every option. Pick what to practise; your answers are saved in this browser." />
+      <AdaptiveSets preset={preset} onStart={onStart} />
+      <h2 className="mt-8 mb-3 text-lg font-semibold">Build your own set</h2>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <h2 className="font-semibold">Question set</h2>
@@ -133,20 +146,21 @@ function Setup({ initial, onStart }: { initial: PracticeFilter; onStart: (qs: Qu
               {f.source === 'incorrect' ? 'No incorrect answers to review for these filters.' : f.source === 'bookmarked' ? 'No bookmarked questions match. Use the bookmark button during practice to save one.' : f.source === 'new' ? "You've answered every question that matches." : 'No questions match these filters.'}
             </p>
           )}
-          <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">Adaptive Smart Mix and Weak Areas modes arrive with the Study Coach in the next phase.</p>
         </Card>
       </div>
     </>
   )
 }
 
-function Session({ items, onFinish, onQuit }: { items: Question[]; onFinish: (r: Result[]) => void; onQuit: (r: Result[]) => void }) {
+function Session({ spec, onFinish, onQuit }: { spec: SessionSpec; onFinish: (r: Result[]) => void; onQuit: (r: Result[]) => void }) {
+  const items = spec.items
   const { recordAnswer, bookmarks, toggleBookmark } = useProgress()
   const [i, setI] = useState(0)
   const [selected, setSelected] = useState<string[]>([])
   const [checked, setChecked] = useState(false)
   const [results, setResults] = useState<Result[]>([])
-  const q = items[i]
+  const q = items[i].question
+  const reason = items[i].reason
   const correct = checked ? isAnswerCorrect(q, selected) : null
   const bookmarked = bookmarks.has(q.id)
 
@@ -154,7 +168,7 @@ function Session({ items, onFinish, onQuit }: { items: Question[]; onFinish: (r:
     const ok = isAnswerCorrect(q, selected)
     setChecked(true)
     setResults((r) => [...r, { id: q.id, correct: ok, selected }])
-    await recordAnswer({ questionId: q.id, domainId: q.domainId, chapterId: q.chapterId, selectedOptionIds: selected, correct: ok, mode: 'practice' })
+    await recordAnswer({ questionId: q.id, domainId: q.domainId, chapterId: q.chapterId, selectedOptionIds: selected, correct: ok, mode: spec.mode })
   }
   const next = () => {
     if (i + 1 >= items.length) return onFinish(results)
@@ -168,7 +182,10 @@ function Session({ items, onFinish, onQuit }: { items: Question[]; onFinish: (r:
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">Practice</h1>
+        <div>
+          <h1 className="text-xl font-bold">{spec.title}</h1>
+          {spec.intro && <p className="text-sm text-slate-500 dark:text-slate-400">{spec.intro}</p>}
+        </div>
         <Button variant="ghost" size="sm" onClick={() => onQuit(results)}>{results.length ? 'End session and see results' : 'Leave session'}</Button>
       </div>
       <div className="mb-4 flex items-center gap-3">
@@ -183,11 +200,13 @@ function Session({ items, onFinish, onQuit }: { items: Question[]; onFinish: (r:
             {bookmarked ? 'Bookmarked' : 'Bookmark'}
           </button>
         </div>
+        {reason && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400"><span className="font-semibold">Why this question: </span>{reason}</p>}
         <div className="mt-4">
           <QuestionView q={q} selected={selected} onChange={setSelected} revealed={checked} />
         </div>
         {checked && <Explanation q={q} correct={correct} />}
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          {checked && <TutorButton size="md" requests={questionRequests} build={(r) => questionPrompt(q, selected, r, true)} />}
           {!checked ? (
             <Button onClick={() => void check()} disabled={selected.length !== q.selectCount}>
               Check answer
@@ -259,6 +278,73 @@ function Summary({ results, onRetry, onNew }: { results: Result[]; onRetry: (ids
           </ul>
         )}
       </Card>
+    </>
+  )
+}
+
+function AdaptiveSets({ preset, onStart }: { preset: string | null; onStart: (s: SessionSpec) => void }) {
+  const { answers, ready } = useProgress()
+  const [size, setSize] = useState(15)
+  const due = dueForReview(answers).length
+  const weak = weakAreasSet(questions, answers, weights, size, rng(1)).domains
+  const seed = () => rng(Date.now() % 2 ** 31)
+  const cards = [
+    {
+      id: 'diagnostic',
+      title: 'Diagnostic',
+      body: `24 questions, 3 from each domain across difficulty levels. It gives every domain a first reading so the Study Coach has evidence to work with.`,
+      disabled: false,
+      start: () => onStart({ items: diagnosticSet(questions, domains.map((d) => d.id), seed()), mode: 'diagnostic', title: 'Diagnostic', intro: '3 questions per domain. Answer without notes for an honest baseline.' }),
+      cta: 'Start diagnostic',
+    },
+    {
+      id: 'smart',
+      title: 'Smart Mix',
+      body: 'About 40% questions you missed or that are due for spaced review, 30% from your weakest domains, and the rest new questions spread by exam weight. Difficulty follows your accuracy in each domain.',
+      disabled: false,
+      start: () => onStart({ items: smartMixSet(questions, answers, weights, size, seed()), mode: 'practice', title: 'Smart Mix', intro: 'Each question shows why it was chosen.' }),
+      cta: `Start ${size} questions`,
+    },
+    {
+      id: 'weak',
+      title: 'Weak Areas',
+      body: weak.length
+        ? `Focuses on ${weak.map((w) => `${w.readiness.domainId} (${w.readiness.accuracy}%)`).join(', ')}: domains below 75% with at least ${MIN_EVIDENCE} recent answers, weighted by exam weight and gap.`
+        : `Needs at least ${MIN_EVIDENCE} recent answers in a domain that is below 75%. No domain qualifies yet${answers.length ? '' : '; start with the diagnostic'}.`,
+      disabled: !weak.length,
+      start: () => onStart({ items: weakAreasSet(questions, answers, weights, size, seed()).picks, mode: 'practice', title: 'Weak Areas' }),
+      cta: `Start ${size} questions`,
+    },
+    {
+      id: 'review',
+      title: 'Spaced review',
+      body: due ? `${due} question${due === 1 ? ' is' : 's are'} due. Each correct answer in a row pushes the next check further out: 1, 3, 7, 14, then 30 days.` : 'Nothing is due. Questions you answer correctly come back after 1, 3, 7, 14 and 30 days.',
+      disabled: !due,
+      start: () => onStart({ items: spacedReviewSet(questions, answers, size), mode: 'practice', title: 'Spaced review' }),
+      cta: `Review ${Math.min(due, size)} due`,
+    },
+  ]
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <h2 className="text-lg font-semibold">Adaptive practice</h2>
+        <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+          Questions per set
+          <select value={size} onChange={(e) => setSize(Number(e.target.value))} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm dark:border-navy-700 dark:bg-navy-800">
+            {[10, 15, 20, 30].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {cards.map((c) => (
+          <Card key={c.id} className={`flex flex-col ${preset === c.id ? 'ring-2 ring-accent-500' : ''}`}>
+            <h3 className="font-semibold">{c.title}</h3>
+            <p className="mt-1 flex-1 text-sm text-slate-600 dark:text-slate-300">{c.body}</p>
+            <Button className="mt-4" size="sm" variant={preset === c.id ? 'primary' : 'secondary'} disabled={!ready || c.disabled} onClick={c.start}>{c.cta}</Button>
+          </Card>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">These sets are chosen by fixed, explained rules from your saved answers. They are not generated by AI.</p>
     </>
   )
 }

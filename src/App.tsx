@@ -7,6 +7,7 @@ import NotFound from './pages/NotFound.tsx'
 // Each section loads on first visit, so the first page stays small.
 const Learn = lazy(() => import('./pages/Learn.tsx'))
 const Chapter = lazy(() => import('./pages/Chapter.tsx'))
+const Podcast = lazy(() => import('./pages/Podcast.tsx'))
 const Practice = lazy(() => import('./pages/Practice.tsx'))
 const MockExam = lazy(() => import('./pages/MockExam.tsx'))
 const Focus = lazy(() => import('./pages/Focus.tsx'))
@@ -19,6 +20,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="learn" element={<Learn />} />
+        <Route path="learn/podcast" element={<Podcast />} />
         <Route path="learn/:chapterId" element={<Chapter />} />
         <Route path="practice" element={<Practice />} />
         <Route path="mock-exam" element={<MockExam />} />

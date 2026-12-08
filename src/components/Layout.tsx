@@ -5,6 +5,8 @@ import Icon from './Icon.tsx'
 import ThemeToggle from './ThemeToggle.tsx'
 import { Loading } from './ui.tsx'
 import { useProgress } from '../lib/progress.tsx'
+import PodcastBar from './PodcastBar.tsx'
+import { usePodcast } from '../lib/podcast.ts'
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -49,6 +51,7 @@ function Brand() {
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
+  const podcastOpen = usePodcast().tracks.length > 0
 
   const firstRender = useRef(true)
 
@@ -111,12 +114,13 @@ export default function Layout() {
         </nav>
       )}
 
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-8">
+      <main id="main" tabIndex={-1} className={`mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-8 ${podcastOpen ? 'pb-28' : ''}`}>
         <StorageNotice />
         <Suspense fallback={<Loading what="page" />}>
           <Outlet />
         </Suspense>
       </main>
+      <PodcastBar />
     </div>
   )
 }

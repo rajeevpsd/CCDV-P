@@ -42,6 +42,18 @@ Time-sensitive questions (product facts that can change) are scored in mocks onl
 
 `.github/workflows/ci-deploy.yml` validates content, type-checks, runs the tests and builds on every pull request. On pushes to `main` it also deploys to GitHub Pages. One-time setup: in **Settings → Pages**, set **Source** to **GitHub Actions**.
 
+## How the intelligent features work
+
+All of these are deterministic and run in the browser. Nothing is sent anywhere.
+
+- **Podcast / narration** (`src/lib/podcast.ts`): lessons are read with the browser's speech engine. Playlists (full course, unfinished chapters, one per domain), a mini player that keeps playing across pages, resume, a voice dropdown and speed control (remembered on the device), and click-any-paragraph-to-read-from-there in the chapter reader. Code and tables are announced rather than read out.
+- **Study Coach** (`src/lib/coach.ts`): applies the rules in `content/data/study-rules.json` to your answers, chapter progress and mocks. Every recommendation shows the rule and the numbers behind it. Labelled rule-based, not AI.
+- **Adaptive practice** (`src/lib/adaptive.ts`): 24-question diagnostic (3 per domain), Smart Mix (spaced reviews, weak domains, then new questions by exam weight), Weak Areas, spaced review (1, 3, 7, 14, 30 days) and repeated-mistake detection. Each question says why it was picked. Exam-condition mocks never use these sets.
+- **Readiness bands**: READY ≥ 75%, REVIEW 70 to < 75%, REPAIR < 70% over the last 30 answers in a domain, shown only with at least 10 answers. These are study heuristics, not a conversion of the official 720/1000 passing score.
+- **Focus** (`src/lib/focus.ts`): import a score report as JSON, paste it, enter it by hand, or snapshot your app results. Priority = exam weight × points below 75%. Domains missing from a report are shown as not reported, never estimated.
+- **Progress**: domain table with trend, accuracy by activity, 14-day revision history, mock history, JSON export, import (merge or replace, validated against `content/schemas/progress-export.schema.json`) and reset with typed confirmation.
+- **Ask AI Tutor** (`src/lib/tutor.ts`): copies a context prompt (domain, chapter or question, your answer, the request) for your own Claude.ai Project and can open its saved link. Only `https://claude.ai/` links are accepted. During an exam-condition mock the button is not shown, and the correct answer is only included after you have seen it.
+
 ## Status
 
 | Phase | Status |
@@ -51,6 +63,6 @@ Time-sensitive questions (product facts that can change) are scored in mocks onl
 | 3 Lessons (D1–D8) | Done, approved |
 | 4 Question bank | Done, approved |
 | 5 App foundation | Done, deployed |
-| 6 Core features (Home, Learn reader, Practice, Mock exam, Glossary) | This release |
-| 7 Study Coach, adaptive practice, Focus, Progress, tutor handoff | Next |
+| 6 Core features (Home, Learn reader, Practice, Mock exam, Glossary) | Done, deployed |
+| 7 Podcast mode, Study Coach, adaptive practice, Focus, Progress, tutor handoff | This release |
 | 8 Testing and deployment hardening | Planned |

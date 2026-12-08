@@ -3,6 +3,7 @@ import { chapters, chaptersFor, domains, getChapterMeta } from '../data/meta.ts'
 import { useProgress } from '../lib/progress.tsx'
 import { ButtonLink, Card, PageHeader, ProgressBar } from '../components/ui.tsx'
 import Icon from '../components/Icon.tsx'
+import LearnTabs from '../components/LearnTabs.tsx'
 
 export default function Learn() {
   const { chapters: progress, ready } = useProgress()
@@ -17,6 +18,7 @@ export default function Learn() {
         title="Learn"
         intro="Lessons for every exam domain. Each chapter covers what to know, how it works, a worked example, a decision framework, exam signals, common traps and knowledge checks, with source labels on every part."
       />
+      <LearnTabs />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card className="md:col-span-2">
           {ready && lastMeta ? (
